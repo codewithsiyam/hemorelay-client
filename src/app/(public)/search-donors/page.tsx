@@ -11,6 +11,7 @@ export default function SearchDonorsPage() {
   const [bloodGroup, setBloodGroup] = useState("O+");
   const [district, setDistrict] = useState("");
   const [upazila, setUpazila] = useState("");
+  const [includeCompatible, setIncludeCompatible] = useState(true);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<PublicDonorResult[]>([]);
@@ -30,6 +31,7 @@ export default function SearchDonorsPage() {
       if (bloodGroup) params.set("bloodGroup", bloodGroup);
       if (district) params.set("district", district);
       if (upazila) params.set("upazila", upazila);
+      if (includeCompatible) params.set("includeCompatible", "true");
       const data = await apiFetch<{ items: PublicDonorResult[]; total: number }>(
         `/api/donors/search?${params.toString()}`
       );
@@ -121,6 +123,16 @@ export default function SearchDonorsPage() {
             {loading ? "Searching..." : "Search Donors"}
           </button>
         </div>
+
+        <label className="sm:col-span-4 flex items-center gap-2 text-xs font-medium text-slate-700">
+          <input
+            type="checkbox"
+            checked={includeCompatible}
+            onChange={(e) => setIncludeCompatible(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 text-rose-700"
+          />
+          Include medically compatible donor blood groups (e.g., O- universal donors)
+        </label>
       </form>
 
       {/* Results are NOT shown by default until Search is clicked */}
@@ -186,9 +198,22 @@ export default function SearchDonorsPage() {
                       <MapPin className="h-3.5 w-3.5 text-slate-400" />
                       {donor.upazila}, {donor.district}
                     </p>
-                    <p className="mt-2 text-[11px] text-emerald-700 font-medium">
-                      Active & Available
-                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-medium text-emerald-700">
+                        Active & Available
+                      </span>
+                      {donor.matchType && (
+                        <span
+                          className={
+                            donor.matchType === "exact"
+                              ? "rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                              : "rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700"
+                          }
+                        >
+                          {donor.matchType === "exact" ? "Exact Match" : "Compatible Match"}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}

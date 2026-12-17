@@ -16,6 +16,8 @@ export interface UserProfile {
   district: string;
   upazila: string;
   isAvailable: boolean;
+  lastDonationDate?: string | null;
+  nextEligibleDate?: string | null;
   createdAt?: string | null;
 }
 
@@ -77,5 +79,26 @@ export interface PublicDonorResult {
   bloodGroup: BloodGroup;
   district: string;
   upazila: string;
+  matchType?: "exact" | "compatible";
   matchCriteria: string[];
+}
+
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  actorId: string;
+  actorRole: UserRole;
+  action: string;
+  targetType: string;
+  targetId: string;
+  changes: Record<string, unknown>;
+  createdAt: string;
 }

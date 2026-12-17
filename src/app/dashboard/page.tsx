@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { EligibilityCooldownCard } from "@/components/dashboard/EligibilityCooldownCard";
 import { apiFetch } from "@/lib/api/client";
 import { formatBdt } from "@/lib/utils";
 import type { DonationRequest } from "@/types";
@@ -25,6 +26,7 @@ export default function DashboardHomePage() {
     totalDonors: number;
     totalFundingBdt: number;
     totalRequests: number;
+    bloodGroupDemand?: Array<{ bloodGroup: string; count: number }>;
   } | null>(null);
   const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("daily");
   const [trends, setTrends] = useState<Array<{ label: string; total: number; completed: number }>>(
@@ -45,10 +47,12 @@ export default function DashboardHomePage() {
     if (user.role === "donor") {
       loadDonorRecent().catch(() => setRecentRequests([]));
     } else {
-      apiFetch<{ totalDonors: number; totalFundingBdt: number; totalRequests: number }>(
-        "/api/dashboard/summary",
-        { requireAuth: true }
-      )
+      apiFetch<{
+        totalDonors: number;
+        totalFundingBdt: number;
+        totalRequests: number;
+        bloodGroupDemand?: Array<{ bloodGroup: string; count: number }>;
+      }>("/api/dashboard/summary", { requireAuth: true })
         .then(setSummary)
         .catch(() => setSummary(null));
     }
@@ -192,7 +196,36 @@ export default function DashboardHomePage() {
               )}
             </div>
           </div>
+
+          {/* Blood Group Demand Analytics */}
+          {summary?.bloodGroupDemand && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">Blood Group Demand Distribution</h2>
+              <p className="text-xs text-slate-500">
+                Total donation requests grouped by blood group from MongoDB
+              </p>
+              <div className="mt-5 h-60 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={summary.bloodGroupDemand}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="bloodGroup" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Bar dataKey="count" name="Requests" fill="#0f172a" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </>
+      )}
+
+      {/* Donor 90-Day Eligibility Cooldown Tracker */}
+      {user.role === "donor" && (
+        <EligibilityCooldownCard
+          lastDonationDate={user.lastDonationDate}
+          nextEligibleDate={user.nextEligibleDate}
+        />
       )}
 
       {/* Donor Recent 3 Requests (Hidden entirely if none exist, per PDF Sec 4.1) */}

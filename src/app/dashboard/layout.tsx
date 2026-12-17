@@ -12,11 +12,13 @@ import {
   LogOut,
   Menu,
   PlusCircle,
+  ShieldAlert,
   UserCircle,
   Users,
   X,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -47,6 +49,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: "/dashboard/create-donation-request", label: "Create Request", icon: PlusCircle, roles: ["donor", "admin"] },
     { href: "/dashboard/all-users", label: "All Users", icon: Users, roles: ["admin"] },
     { href: "/dashboard/all-blood-donation-request", label: "All Blood Requests", icon: Droplet, roles: ["admin", "volunteer"] },
+    { href: "/dashboard/audit-logs", label: "Audit Logs", icon: ShieldAlert, roles: ["admin"] },
     { href: "/dashboard/funding", label: "Funding", icon: HandCoins, roles: ["donor", "volunteer", "admin"] },
   ].filter((item) => item.roles.includes(user.role));
 
@@ -108,6 +111,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Notification Bell */}
+        <div className="border-b border-slate-800 px-3 py-3">
+          <NotificationBell />
         </div>
 
         {/* Navigation Links */}

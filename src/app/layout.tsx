@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/features/auth/AuthProvider";
+import { PreferencesProvider } from "@/features/preferences/PreferencesProvider";
 import { ChatbotWidget } from "@/components/chatbot/ChatbotWidget";
 import "./globals.css";
 
@@ -25,11 +26,13 @@ export default function RootLayout({
   return (
     <html lang="en" className={manrope.variable}>
       <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
-        <AuthProvider>
-          {children}
-          <ChatbotWidget />
-          <Toaster position="top-right" richColors />
-        </AuthProvider>
+        <PreferencesProvider>
+          <AuthProvider>
+            {children}
+            <ChatbotWidget />
+            <Toaster position="top-right" richColors />
+          </AuthProvider>
+        </PreferencesProvider>
       </body>
     </html>
   );

@@ -3,13 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Droplet, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { Droplet, Languages, LayoutDashboard, LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { usePreferences } from "@/features/preferences/PreferencesProvider";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
+  const { lang, theme, toggleLang, toggleTheme, t } = usePreferences();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -50,23 +52,40 @@ export function Navbar() {
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-6 md:flex">
           <Link href="/" className={navLinkClass("/")}>
-            Home
+            {t("Home", "হোম")}
           </Link>
           <Link href="/donation-requests" className={navLinkClass("/donation-requests")}>
-            Donation Requests
+            {t("Donation Requests", "রক্তের আবেদন")}
           </Link>
           <Link href="/search-donors" className={navLinkClass("/search-donors")}>
-            Search Donors
+            {t("Search Donors", "রক্তদাতা খুঁজুন")}
           </Link>
           {user && (
             <Link href="/dashboard/funding" className={navLinkClass("/dashboard/funding")}>
-              Funding
+              {t("Funding", "ফান্ডিং")}
             </Link>
           )}
         </nav>
 
         {/* Right Actions */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
+          <button
+            type="button"
+            onClick={toggleLang}
+            title="Switch Language"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            <Languages className="h-3.5 w-3.5" />
+            {lang === "en" ? "বাংলা" : "EN"}
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-100"
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
           {loading ? (
             <div className="h-9 w-24 animate-pulse rounded-lg bg-slate-100" />
           ) : user ? (

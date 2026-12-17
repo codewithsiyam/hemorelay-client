@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Calendar, CheckCircle2, Clock, Droplet, Hospital, MapPin, User } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { ShareEmergencyButton } from "@/components/donations/ShareEmergencyButton";
 import { apiFetch } from "@/lib/api/client";
 import type { DonationRequest } from "@/types";
 import { toast } from "sonner";
@@ -113,15 +114,18 @@ export default function DonationRequestDetailsPage() {
             </p>
           </div>
 
-          {canClaim && (
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="rounded-xl bg-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-rose-800"
-            >
-              Donate Now
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <ShareEmergencyButton request={reqData} />
+            {canClaim && (
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="rounded-xl bg-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-rose-800"
+              >
+                Donate Now
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">

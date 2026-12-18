@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { BLOOD_GROUPS, DISTRICTS, UPAZILAS_BY_DISTRICT } from "@/data/bangladesh";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { DonorIdCard } from "@/components/dashboard/DonorIdCard";
 import { apiFetch } from "@/lib/api/client";
 import { toast } from "sonner";
 
@@ -62,7 +63,9 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <div className="mx-auto max-w-2xl space-y-6">
+      <DonorIdCard user={user} />
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
       <div className="flex items-center justify-between border-b border-slate-100 pb-5">
         <div>
           <h1 className="text-xl font-bold text-slate-900">My Profile</h1>
@@ -201,6 +204,7 @@ export default function ProfilePage() {
           </div>
         )}
       </form>
+      </div>
     </div>
   );
 }

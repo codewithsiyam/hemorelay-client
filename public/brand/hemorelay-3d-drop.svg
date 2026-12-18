@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" fill="none">
+  <defs>
+    <radialGradient id="drop3dBody" cx="38%" cy="34%" r="65%">
+      <stop offset="0%" stop-color="#FF5C62"/>
+      <stop offset="35%" stop-color="#D71920"/>
+      <stop offset="85%" stop-color="#8A0D12"/>
+      <stop offset="100%" stop-color="#5E070A"/>
+    </radialGradient>
+    <radialGradient id="dropShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#14243A" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#14243A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="100" cy="204" rx="56" ry="11" fill="url(#dropShadow)"/>
+  <path d="M100 14C100 14 34 86 34 134C34 170.451 63.5492 200 100 200C136.451 200 166 170.451 166 134C166 86 100 14 100 14Z" fill="url(#drop3dBody)"/>
+  <!-- Subtle specular highlight -->
+  <path d="M64 114C60 132 64 152 75 166" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="72" cy="96" r="5" fill="#FFFFFF" fill-opacity="0.5"/>
+</svg>

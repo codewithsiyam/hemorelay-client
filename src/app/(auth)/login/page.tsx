@@ -3,7 +3,6 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Droplet } from "lucide-react";
 import { authClient } from "@/lib/auth/auth-client";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { toast } from "sonner";
@@ -41,10 +40,11 @@ function LoginForm() {
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
           <Link href="/" className="inline-flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-700 text-white">
-              <Droplet className="h-5 w-5 fill-current" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/hemorelay-emblem.svg" alt="HEMORELAY" className="h-10 w-10" />
+            <span className="text-xl font-extrabold text-[#14243A]">
+              HEMO<span className="text-[#D71920]">RELAY</span>
             </span>
-            <span className="text-xl font-bold text-slate-900">PulseBridge BD</span>
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-slate-900">Sign in to your account</h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -85,7 +85,7 @@ function LoginForm() {
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-600">
-          New to PulseBridge BD?{" "}
+          New to HEMORELAY?{" "}
           <Link href="/register" className="font-semibold text-rose-700 hover:underline">
             Register as a Donor
           </Link>

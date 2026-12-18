@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Droplet, Languages, LayoutDashboard, LogOut, Menu, Moon, Sun, X } from "lucide-react";
+import { Languages, LayoutDashboard, LogOut, Menu, Moon, Sun, X } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { usePreferences } from "@/features/preferences/PreferencesProvider";
 import { cn } from "@/lib/utils";
@@ -36,15 +36,19 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-700 text-white shadow-sm">
-            <Droplet className="h-5 w-5 fill-current" />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/hemorelay-emblem.svg"
+            alt="HEMORELAY Emblem"
+            className="h-9 w-9 shrink-0"
+          />
           <div className="leading-tight">
-            <span className="block text-base font-bold tracking-tight text-slate-900">
-              PulseBridge BD
+            <span className="block text-base font-extrabold tracking-tight">
+              <span className="text-[#14243A]">HEMO</span>
+              <span className="text-[#D71920]">RELAY</span>
             </span>
-            <span className="hidden text-[11px] font-medium text-slate-500 sm:block">
-              Connect. Donate. Save Lives.
+            <span className="hidden text-[11px] font-medium text-[#667085] sm:block">
+              Connecting Donors. Delivering Hope.
             </span>
           </div>
         </Link>

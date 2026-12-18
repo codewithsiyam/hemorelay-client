@@ -2,19 +2,24 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "PulseBridge BD — Blood Donation Network",
-    short_name: "PulseBridge BD",
+    name: "HEMORELAY — Blood Donation & Donor Management System",
+    short_name: "HEMORELAY",
     description:
-      "Bangladesh-focused blood donation platform connecting voluntary donors with patients across all 64 districts.",
+      "Connecting Donors. Delivering Hope. Blood Donation & Donor Management System across all 64 districts of Bangladesh.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f8fafc",
-    theme_color: "#be123c",
+    background_color: "#F7F9FC",
+    theme_color: "#D71920",
     icons: [
       {
-        src: "/favicon.ico",
-        sizes: "any",
-        type: "image/x-icon",
+        src: "/brand/icon-192.svg",
+        sizes: "192x192",
+        type: "image/svg+xml",
+      },
+      {
+        src: "/brand/icon-512.svg",
+        sizes: "512x512",
+        type: "image/svg+xml",
       },
     ],
   };

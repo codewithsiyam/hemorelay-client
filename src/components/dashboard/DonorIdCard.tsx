@@ -23,7 +23,7 @@ export function DonorIdCard({ user }: { user: UserProfile }) {
           )}
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">
-              PulseBridge BD · Digital Donor Card
+              HEMORELAY · Digital Donor Card
             </p>
             <h2 className="text-lg font-bold text-white">{user.name}</h2>
             <p className="flex items-center gap-1 text-xs text-slate-300">

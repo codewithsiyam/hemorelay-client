@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Droplet, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { BLOOD_GROUPS, DISTRICTS, UPAZILAS_BY_DISTRICT } from "@/data/bangladesh";
 import { API_BASE_URL, authClient } from "@/lib/auth/auth-client";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -89,7 +89,7 @@ export default function RegisterPage() {
         return;
       }
       await refreshUser();
-      toast.success("Registration successful! Welcome to PulseBridge BD.");
+      toast.success("Registration successful! Welcome to HEMORELAY.");
       router.push("/dashboard");
     } catch {
       toast.error("Registration failed. Please try again.");
@@ -103,10 +103,11 @@ export default function RegisterPage() {
       <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
           <Link href="/" className="inline-flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-700 text-white">
-              <Droplet className="h-5 w-5 fill-current" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/hemorelay-emblem.svg" alt="HEMORELAY" className="h-10 w-10" />
+            <span className="text-xl font-extrabold text-[#14243A]">
+              HEMO<span className="text-[#D71920]">RELAY</span>
             </span>
-            <span className="text-xl font-bold text-slate-900">PulseBridge BD</span>
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-slate-900">Join as a Blood Donor</h1>
           <p className="mt-1 text-sm text-slate-600">

@@ -78,10 +78,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-700 text-white">
-              <Droplet className="h-4 w-4 fill-current" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/hemorelay-emblem.svg" alt="HEMORELAY" className="h-8 w-8" />
+            <span className="text-base font-extrabold text-white">
+              HEMO<span className="text-[#D71920]">RELAY</span>
             </span>
-            <span className="text-base font-bold text-white">PulseBridge BD</span>
           </Link>
           <button
             type="button"

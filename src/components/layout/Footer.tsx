@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Droplet } from "lucide-react";
 
 export function Footer() {
   return (
@@ -7,10 +6,14 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
         <div className="space-y-3 md:col-span-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-700 text-white">
-              <Droplet className="h-5 w-5 fill-current" />
-            </span>
-            <span className="text-lg font-bold text-white">PulseBridge BD</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/hemorelay-emblem.svg" alt="HEMORELAY" className="h-9 w-9" />
+            <div>
+              <span className="text-lg font-extrabold tracking-tight text-white">
+                HEMO<span className="text-[#D71920]">RELAY</span>
+              </span>
+              <p className="text-[11px] text-slate-400">Connecting Donors. Delivering Hope.</p>
+            </div>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-slate-400">
             Connecting voluntary blood donors with patients across all 64 districts of Bangladesh.
@@ -53,7 +56,7 @@ export function Footer() {
               href="https://x.com"
               target="_blank"
               rel="noreferrer"
-              aria-label="Follow PulseBridge BD on X"
+              aria-label="Follow HEMORELAY on X"
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:text-white"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
@@ -64,7 +67,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-        © 2026 PulseBridge BD. All rights reserved.
+        © 2026 HEMORELAY. All rights reserved.
       </div>
     </footer>
   );

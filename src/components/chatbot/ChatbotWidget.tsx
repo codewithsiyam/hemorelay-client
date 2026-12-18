@@ -26,7 +26,7 @@ export function ChatbotWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      text: "Hello! I am the PulseBridge BD Blood Donation Assistant. Ask me about donor eligibility, preparation, the donation process, or aftercare.",
+      text: "Hello! I am the HEMORELAY Blood Donation Assistant. Ask me about donor eligibility, preparation, the donation process, or aftercare.",
       disclaimer:
         "General educational information only — consult a qualified healthcare professional for personal medical advice.",
     },

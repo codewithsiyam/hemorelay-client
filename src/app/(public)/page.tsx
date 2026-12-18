@@ -65,41 +65,47 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero Banner */}
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(190,18,60,0.28),transparent_55%)]" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-28">
+      <section className="relative overflow-hidden bg-[#14243A] text-white">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
+            transition={{ duration: 0.4 }}
             className="space-y-6"
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-950/60 px-3.5 py-1 text-xs font-semibold text-rose-200">
-              <Droplet className="h-3.5 w-3.5 fill-current" />
-              Bangladesh Blood Donor Network
-            </span>
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/hemorelay-3d-drop.svg" alt="" className="h-5 w-5" />
+              HEMORELAY · Blood Donation &amp; Donor Management System
+            </div>
             <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Every Drop Counts.{" "}
-              <span className="text-rose-400">Connect. Donate. Save Lives.</span>
+              Connecting Donors.{" "}
+              <span className="text-[#D71920]">Delivering Hope.</span>
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-              PulseBridge BD connects verified voluntary blood donors with patients across all 64
-              districts and 495 upazilas of Bangladesh—fast, transparent, and privacy-first.
+              HEMORELAY connects verified voluntary blood donors with patients across all 64
+              districts and 495 upazilas of Bangladesh—fast, transparent, and human-centered.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href="/register"
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#D71920] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#b5141a]"
               >
                 Join as a Donor
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/search-donors"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/20"
               >
                 <Search className="h-4 w-4" />
                 Search Donors
+              </Link>
+              <Link
+                href="/dashboard/create-donation-request"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-5 py-3.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+              >
+                Request Blood
               </Link>
             </div>
           </motion.div>
@@ -154,8 +160,8 @@ export default function HomePage() {
       {/* Featured Section: How It Works */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="text-center">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            How PulseBridge BD Works
+          <h2 className="text-2xl font-bold tracking-tight text-[#14243A] sm:text-3xl">
+            How HEMORELAY Works
           </h2>
           <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600">
             A clear, accountable workflow designed for patients, donors, and community volunteers.
@@ -254,7 +260,7 @@ export default function HomePage() {
             <h2 className="text-2xl font-bold tracking-tight text-slate-900">Contact Us</h2>
             <p className="text-sm leading-relaxed text-slate-600">
               Have questions about organizing a blood drive, volunteering, or partnering with
-              PulseBridge BD? Reach out to our coordination team.
+              HEMORELAY? Reach out to our coordination team.
             </p>
             <div className="space-y-3 pt-2 text-sm text-slate-700">
               <div className="flex items-center gap-3">

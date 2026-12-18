@@ -135,7 +135,7 @@ export default function FundingPage() {
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-bold text-slate-900">Support PulseBridge BD</h2>
+            <h2 className="text-lg font-bold text-slate-900">Support HEMORELAY</h2>
             <p className="mt-1 text-xs text-slate-600">
               Contributions are processed securely via SSLCOMMERZ (BDT) and verified server-side.
             </p>

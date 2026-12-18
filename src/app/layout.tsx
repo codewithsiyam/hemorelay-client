@@ -13,9 +13,13 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "PulseBridge BD — Connect. Donate. Save Lives.",
+  title: "HEMORELAY — Connecting Donors. Delivering Hope.",
   description:
-    "Bangladesh-focused blood donation platform connecting voluntary donors with patients in need across all 64 districts.",
+    "HEMORELAY Blood Donation & Donor Management System connecting voluntary donors with patients across all 64 districts of Bangladesh.",
+  icons: {
+    icon: "/favicon.svg",
+    apple: "/brand/icon-192.svg",
+  },
 };
 
 export default function RootLayout({
@@ -25,7 +29,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={manrope.variable}>
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
+      <body className="min-h-screen bg-[#F7F9FC] font-sans text-[#14243A] antialiased">
         <PreferencesProvider>
           <AuthProvider>
             {children}

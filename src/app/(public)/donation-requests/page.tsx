@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Calendar, Clock, Droplet, MapPin } from "lucide-react";
-import { BLOOD_GROUPS } from "@/data/bangladesh";
+import { BLOOD_GROUPS, DISTRICTS } from "@/data/bangladesh";
 import { apiFetch } from "@/lib/api/client";
 import { getUrgencyBadge } from "@/lib/utils";
 import type { DonationRequest, PaginationMeta } from "@/types";
@@ -12,6 +12,8 @@ export default function PublicDonationRequestsPage() {
   const [items, setItems] = useState<DonationRequest[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta | null>(null);
   const [bloodGroup, setBloodGroup] = useState("");
+  const [districtFilter, setDistrictFilter] = useState("");
+  const [sortByUrgency, setSortByUrgency] = useState(true);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
@@ -43,7 +45,7 @@ export default function PublicDonationRequestsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="bg-filter" className="text-xs font-semibold text-slate-600">
             Blood Group:
           </label>
@@ -63,6 +65,28 @@ export default function PublicDonationRequestsPage() {
               </option>
             ))}
           </select>
+
+          <select
+            aria-label="Filter by District"
+            value={districtFilter}
+            onChange={(e) => setDistrictFilter(e.target.value)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-600 focus:outline-none"
+          >
+            <option value="">All Districts</option>
+            {DISTRICTS.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setSortByUrgency((v) => !v)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Sort: {sortByUrgency ? "Most Urgent" : "Latest"}
+          </button>
         </div>
       </div>
 
@@ -83,7 +107,12 @@ export default function PublicDonationRequestsPage() {
       ) : (
         <>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((req) => {
+            {[...items]
+              .filter((r) => !districtFilter || r.recipientDistrict === districtFilter)
+              .sort((a, b) =>
+                sortByUrgency ? a.donationDate.localeCompare(b.donationDate) : 0
+              )
+              .map((req) => {
               const urgency = getUrgencyBadge(req.donationDate);
               return (
                 <div

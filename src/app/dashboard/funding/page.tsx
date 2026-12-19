@@ -11,6 +11,7 @@ export default function FundingPage() {
   const [items, setItems] = useState<FundingRecord[]>([]);
   const [totalVerifiedBdt, setTotalVerifiedBdt] = useState(0);
   const [paymentConfigured, setPaymentConfigured] = useState(false);
+  const [provider, setProvider] = useState<"sslcommerz" | "stripe">("sslcommerz");
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [amountBdt, setAmountBdt] = useState("500");
@@ -23,10 +24,12 @@ export default function FundingPage() {
         items: FundingRecord[];
         totalVerifiedBdt: number;
         paymentConfigured: boolean;
+        provider: "sslcommerz" | "stripe";
       }>("/api/funding", { requireAuth: true });
       setItems(data.items);
       setTotalVerifiedBdt(data.totalVerifiedBdt);
       setPaymentConfigured(data.paymentConfigured);
+      setProvider(data.provider || "sslcommerz");
     } catch {
       setItems([]);
     } finally {
@@ -76,10 +79,20 @@ export default function FundingPage() {
 
       {!paymentConfigured && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-          <strong>Payment configuration required:</strong> SSLCOMMERZ sandbox credentials
-          (<code className="font-mono">SSLCOMMERZ_STORE_ID</code> and{" "}
-          <code className="font-mono">SSLCOMMERZ_STORE_PASSWORD</code>) are not yet configured on
-          the server. Live checkout will activate once configured.
+          <strong>Payment configuration required ({provider.toUpperCase()}):</strong>{" "}
+          {provider === "stripe" ? (
+            <>
+              Stripe credentials (<code className="font-mono">STRIPE_SECRET_KEY</code> and{" "}
+              <code className="font-mono">STRIPE_WEBHOOK_SECRET</code>) are not yet configured on
+              the server.
+            </>
+          ) : (
+            <>
+              SSLCOMMERZ sandbox credentials (<code className="font-mono">SSLCOMMERZ_STORE_ID</code>{" "}
+              and <code className="font-mono">SSLCOMMERZ_STORE_PASSWORD</code>) are not yet
+              configured on the server.
+            </>
+          )}
         </div>
       )}
 

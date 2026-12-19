@@ -12,6 +12,7 @@ export default function SearchDonorsPage() {
   const [district, setDistrict] = useState("");
   const [upazila, setUpazila] = useState("");
   const [includeCompatible, setIncludeCompatible] = useState(true);
+  const [availableNow, setAvailableNow] = useState(false);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<PublicDonorResult[]>([]);
@@ -32,6 +33,7 @@ export default function SearchDonorsPage() {
       if (district) params.set("district", district);
       if (upazila) params.set("upazila", upazila);
       if (includeCompatible) params.set("includeCompatible", "true");
+      if (availableNow) params.set("availableNow", "true");
       const data = await apiFetch<{ items: PublicDonorResult[]; total: number }>(
         `/api/donors/search?${params.toString()}`
       );
@@ -144,15 +146,26 @@ export default function SearchDonorsPage() {
         </div>
 
         <div className="sm:col-span-4 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={includeCompatible}
-              onChange={(e) => setIncludeCompatible(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-rose-700"
-            />
-            Include medically compatible donor blood groups (e.g., O- universal donors)
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={includeCompatible}
+                onChange={(e) => setIncludeCompatible(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-rose-700"
+              />
+              Include medically compatible donor blood groups (e.g., O- universal donors)
+            </label>
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={availableNow}
+                onChange={(e) => setAvailableNow(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-rose-700"
+              />
+              Available Now (120-day waiting period completed)
+            </label>
+          </div>
           <button
             type="button"
             onClick={handleUseMyLocation}
@@ -229,7 +242,9 @@ export default function SearchDonorsPage() {
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="text-[11px] font-medium text-emerald-700">
-                        Active & Available
+                        {donor.waitingStatus === "in_cooldown"
+                          ? "In 120-Day Waiting Period"
+                          : "Waiting Period Completed"}
                       </span>
                       {donor.matchType && (
                         <span

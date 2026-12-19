@@ -79,6 +79,7 @@ export interface PublicDonorResult {
   bloodGroup: BloodGroup;
   district: string;
   upazila: string;
+  waitingStatus?: "eligible" | "in_cooldown";
   matchType?: "exact" | "compatible";
   matchCriteria: string[];
 }

@@ -1,12 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Calendar, Clock, Droplet, MapPin } from "lucide-react";
 import { BLOOD_GROUPS, DISTRICTS } from "@/data/bangladesh";
 import { apiFetch } from "@/lib/api/client";
 import { getUrgencyBadge } from "@/lib/utils";
 import type { DonationRequest, PaginationMeta } from "@/types";
+
+const BangladeshRequestsMap = dynamic(
+  () => import("@/components/map/BangladeshRequestsMap"),
+  { ssr: false, loading: () => <div className="h-72 animate-pulse rounded-2xl bg-white" /> }
+);
 
 export default function PublicDonationRequestsPage() {
   const [items, setItems] = useState<DonationRequest[]>([]);
@@ -89,6 +95,12 @@ export default function PublicDonationRequestsPage() {
           </button>
         </div>
       </div>
+
+      {items.length > 0 && (
+        <div className="mt-6">
+          <BangladeshRequestsMap requests={items} />
+        </div>
+      )}
 
       {loading ? (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

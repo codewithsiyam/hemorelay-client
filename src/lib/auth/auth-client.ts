@@ -8,7 +8,7 @@ export const API_BASE_URL = (
 ).replace(/\/+$/, "");
 
 export const authClient = createAuthClient({
-  baseURL: API_BASE_URL,
+  baseURL: typeof window !== "undefined" ? window.location.origin : API_BASE_URL,
   plugins: [jwtClient()],
 });
 

@@ -72,18 +72,20 @@ export default function RegisterPage() {
     }
     setLoading(true);
     try {
-      const res = await authClient.signUp.email({
+      const signUpPayload: Record<string, unknown> = {
         email,
         password,
         name,
-        image: avatar || undefined,
-        // Custom fields defined in Better Auth server config
-        // @ts-expect-error Better Auth additionalFields
-        avatar: avatar || "",
         bloodGroup,
         district,
         upazila,
-      });
+      };
+      if (avatar && avatar.trim()) {
+        signUpPayload.image = avatar.trim();
+        signUpPayload.avatar = avatar.trim();
+      }
+      // @ts-expect-error Better Auth additionalFields
+      const res = await authClient.signUp.email(signUpPayload);
       if (res.error) {
         toast.error(res.error.message || "Registration failed");
         return;

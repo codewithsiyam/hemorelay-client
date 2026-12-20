@@ -1,196 +1,394 @@
 "use client";
 
 import React, { useState } from "react";
-import { Droplet, FileDown, LocateFixed, MapPin, Search } from "lucide-react";
-import { BLOOD_GROUPS, DISTRICTS, UPAZILAS_BY_DISTRICT } from "@/data/bangladesh";
+import {
+  CheckCircle2,
+  Clock,
+  Crosshair,
+  Droplet,
+  FileDown,
+  MapPin,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  BLOOD_GROUPS,
+  DISTRICTS,
+  UPAZILAS_BY_DISTRICT,
+  findNearestDistrict,
+} from "@/data/bangladesh";
 import { apiFetch } from "@/lib/api/client";
-import type { PublicDonorResult } from "@/types";
+import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
+import { Pagination } from "@/components/ui/Pagination";
+import { cn } from "@/lib/utils";
+import type { PaginationMeta, PublicDonorResult } from "@/types";
 import { toast } from "sonner";
 
+interface SearchFilters {
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+  includeCompatible: boolean;
+  availableNow: boolean;
+}
+
+interface SearchResponse {
+  items: PublicDonorResult[];
+  total: number;
+  pagination?: PaginationMeta;
+}
+
+const PAGE_SIZE = 12;
+
+const INITIAL_FILTERS: SearchFilters = {
+  bloodGroup: "",
+  district: "",
+  upazila: "",
+  includeCompatible: true,
+  availableNow: false,
+};
+
+function buildParams(filters: SearchFilters, page: number): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.bloodGroup) params.set("bloodGroup", filters.bloodGroup);
+  if (filters.district) params.set("district", filters.district);
+  if (filters.upazila) params.set("upazila", filters.upazila);
+  if (filters.includeCompatible) params.set("includeCompatible", "true");
+  if (filters.availableNow) params.set("availableNow", "true");
+  params.set("page", String(page));
+  params.set("limit", String(PAGE_SIZE));
+  return params;
+}
+
+function describeFilters(filters: SearchFilters): string {
+  const parts: string[] = [];
+  if (filters.bloodGroup) {
+    parts.push(
+      filters.includeCompatible
+        ? `${filters.bloodGroup} (+ compatible groups)`
+        : `Blood group ${filters.bloodGroup}`
+    );
+  }
+  if (filters.upazila) parts.push(filters.upazila);
+  if (filters.district) parts.push(filters.district);
+  if (filters.availableNow) parts.push("Available now only");
+  return parts.join(" · ") || "All active donors";
+}
+
 export default function SearchDonorsPage() {
-  const [bloodGroup, setBloodGroup] = useState("O+");
-  const [district, setDistrict] = useState("");
-  const [upazila, setUpazila] = useState("");
-  const [includeCompatible, setIncludeCompatible] = useState(true);
-  const [availableNow, setAvailableNow] = useState(false);
+  const [filters, setFilters] = useState<SearchFilters>(INITIAL_FILTERS);
   const [searched, setSearched] = useState(false);
+  const [submittedFilters, setSubmittedFilters] = useState<SearchFilters>(INITIAL_FILTERS);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState("");
   const [results, setResults] = useState<PublicDonorResult[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const upazilas = district ? UPAZILAS_BY_DISTRICT[district] || [] : [];
+  const upazilas = filters.district ? UPAZILAS_BY_DISTRICT[filters.district] || [] : [];
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bloodGroup && !district && !upazila) {
-      toast.error("Please select at least one search filter");
-      return;
-    }
+  const runSearch = async (activeFilters: SearchFilters, targetPage: number) => {
     setLoading(true);
-    setSearched(true);
+    setError("");
     try {
-      const params = new URLSearchParams();
-      if (bloodGroup) params.set("bloodGroup", bloodGroup);
-      if (district) params.set("district", district);
-      if (upazila) params.set("upazila", upazila);
-      if (includeCompatible) params.set("includeCompatible", "true");
-      if (availableNow) params.set("availableNow", "true");
-      const data = await apiFetch<{ items: PublicDonorResult[]; total: number }>(
-        `/api/donors/search?${params.toString()}`
+      const data = await apiFetch<SearchResponse>(
+        `/api/donors/search?${buildParams(activeFilters, targetPage).toString()}`
       );
-      setResults(data.items);
+      setResults(data.items ?? []);
+      setTotal(data.total ?? data.items?.length ?? 0);
+      const pages = data.pagination?.totalPages ?? Math.max(1, Math.ceil((data.total ?? 0) / PAGE_SIZE));
+      setTotalPages(Math.max(1, pages));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to search donors");
       setResults([]);
+      setTotal(0);
+      setTotalPages(1);
+      setError(err instanceof Error ? err.message : "Failed to search donors. Please try again.");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const active: SearchFilters = {
+      bloodGroup: filters.bloodGroup,
+      district: filters.district,
+      upazila: filters.upazila,
+      includeCompatible: filters.includeCompatible,
+      availableNow: filters.availableNow,
+    };
+    if (!active.bloodGroup && !active.district && !active.upazila) {
+      toast.error("Choose a blood group, district, or upazila to search.");
+      return;
+    }
+    setSearched(true);
+    setSubmittedFilters(active);
+    setPage(1);
+    await runSearch(active, 1);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    void runSearch(submittedFilters, nextPage);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleReset = () => {
+    setFilters(INITIAL_FILTERS);
+    setSubmittedFilters(INITIAL_FILTERS);
+    setSearched(false);
+    setResults([]);
+    setTotal(0);
+    setTotalPages(1);
+    setError("");
+  };
+
+  const handleUseMyLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      toast.error("Geolocation is not supported by this browser. Select your district manually.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nearest = findNearestDistrict(pos.coords.latitude, pos.coords.longitude);
+        setLocating(false);
+        if (nearest.distanceKm > 250) {
+          toast.error(
+            "Your current location appears to be outside Bangladesh. Please select a district manually."
+          );
+          return;
+        }
+        setFilters((prev) => ({
+          ...prev,
+          district: nearest.district,
+          upazila: "",
+        }));
+        toast.success(
+          `Nearest district detected: ${nearest.district}. Choose an upazila if you want to narrow further.`
+        );
+      },
+      () => {
+        setLocating(false);
+        toast.error("Location permission was denied or unavailable. Select your district manually.");
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
   };
 
   const handleExportPdf = () => {
     window.print();
   };
 
-  const handleUseMyLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error("Geolocation is not supported by your browser");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        toast.success(
-          `Location detected (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(
-            2
-          )}). Select your District & Upazila below to search.`
-        );
-      },
-      () => {
-        toast.error("Unable to access location. Please select District & Upazila manually.");
-      }
-    );
-  };
+  const inputClass =
+    "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-rose-600 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="max-w-2xl">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Search Blood Donors</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Filter active, available donors across Bangladesh by blood group, district, and upazila.
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <div className="max-w-2xl no-print">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-rose-700">Find a donor</p>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+          Search Blood Donors
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          Filter active, available donors across all 64 districts and 495 upazilas of Bangladesh.
+          Results appear only after you submit the search form — nothing is listed by default.
+        </p>
+      </div>
+
+      {/* Printable header */}
+      <div className="print-only mb-6 border-b border-slate-300 pb-4">
+        <h1 className="text-xl font-extrabold text-slate-900">HEMORELAY — Donor Search Results</h1>
+        <p className="mt-1 text-xs text-slate-600">
+          Filters: {describeFilters(submittedFilters)} · {total} matching donor{total === 1 ? "" : "s"}
+        </p>
+        <p className="text-xs text-slate-600">
+          Exported {new Date().toLocaleString()} — for coordination only; do not share donor details
+          publicly.
         </p>
       </div>
 
       <form
         onSubmit={handleSearch}
-        className="mt-8 grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-4"
+        className="no-print mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+        noValidate
       >
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Blood Group</label>
-          <select
-            value={bloodGroup}
-            onChange={(e) => setBloodGroup(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-600 focus:outline-none"
-          >
-            <option value="">Any Blood Group</option>
-            {BLOOD_GROUPS.map((bg) => (
-              <option key={bg} value={bg}>
-                {bg}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">District</label>
-          <select
-            value={district}
-            onChange={(e) => {
-              setDistrict(e.target.value);
-              setUpazila("");
-            }}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-rose-600 focus:outline-none"
-          >
-            <option value="">Any District</option>
-            {DISTRICTS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Upazila</label>
-          <select
-            value={upazila}
-            disabled={!district}
-            onChange={(e) => setUpazila(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-50 focus:border-rose-600 focus:outline-none"
-          >
-            <option value="">Any Upazila</option>
-            {upazilas.map((u) => (
-              <option key={u} value={u}>
-                {u}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex items-end">
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
-          >
-            <Search className="h-4 w-4" />
-            {loading ? "Searching..." : "Search Donors"}
-          </button>
-        </div>
-
-        <div className="sm:col-span-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
-              <input
-                type="checkbox"
-                checked={includeCompatible}
-                onChange={(e) => setIncludeCompatible(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-rose-700"
-              />
-              Include medically compatible donor blood groups (e.g., O- universal donors)
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label htmlFor="search-blood" className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Blood Group
             </label>
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+            <select
+              id="search-blood"
+              value={filters.bloodGroup}
+              onChange={(e) => setFilters((prev) => ({ ...prev, bloodGroup: e.target.value }))}
+              className={inputClass}
+            >
+              <option value="">Any Blood Group</option>
+              {BLOOD_GROUPS.map((bg) => (
+                <option key={bg} value={bg}>
+                  {bg}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="search-district" className="mb-1.5 block text-xs font-semibold text-slate-700">
+              District
+            </label>
+            <select
+              id="search-district"
+              value={filters.district}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  district: e.target.value,
+                  upazila: "",
+                }))
+              }
+              className={inputClass}
+            >
+              <option value="">Any District</option>
+              {DISTRICTS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="search-upazila" className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Upazila
+            </label>
+            <select
+              id="search-upazila"
+              value={filters.upazila}
+              disabled={!filters.district}
+              onChange={(e) => setFilters((prev) => ({ ...prev, upazila: e.target.value }))}
+              className={inputClass}
+            >
+              <option value="">{filters.district ? "Any Upazila" : "Select a district first"}</option>
+              {upazilas.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-end">
+            <button
+              type="submit"
+              disabled={loading}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              {loading ? "Searching…" : "Search Donors"}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
               <input
                 type="checkbox"
-                checked={availableNow}
-                onChange={(e) => setAvailableNow(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-rose-700"
+                checked={filters.includeCompatible}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, includeCompatible: e.target.checked }))
+                }
+                className="h-4 w-4 rounded border-slate-300 accent-rose-700"
               />
-              Available Now (120-day waiting period completed)
+              Include compatible blood groups
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={filters.availableNow}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, availableNow: e.target.checked }))
+                }
+                className="h-4 w-4 rounded border-slate-300 accent-rose-700"
+              />
+              Available now (no 120-day waiting period)
             </label>
           </div>
-          <button
-            type="button"
-            onClick={handleUseMyLocation}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-          >
-            <LocateFixed className="h-3.5 w-3.5 text-[#D71920]" />
-            Use My Current Location
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleUseMyLocation}
+              disabled={locating}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+            >
+              <Crosshair className="h-3.5 w-3.5 text-rose-700" aria-hidden="true" />
+              {locating ? "Locating…" : "Use My Location"}
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset
+            </button>
+          </div>
         </div>
       </form>
 
-      {/* Results are NOT shown by default until Search is clicked */}
-      {searched && (
-        <div className="mt-10">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="text-lg font-bold text-slate-900">
-              Matching Donors ({results.length})
-            </h2>
-            {results.length > 0 && (
+      {!searched ? (
+        <div className="no-print mt-8 grid gap-4 sm:grid-cols-3">
+          {[
+            {
+              icon: ShieldCheck,
+              title: "Verified active donors only",
+              desc: "Blocked accounts and donors who opted out of search are never displayed.",
+            },
+            {
+              icon: Droplet,
+              title: "Compatibility-aware matching",
+              desc: "See exact blood-group matches first, then medically compatible donors when enabled.",
+            },
+            {
+              icon: Clock,
+              title: "120-day recovery status",
+              desc: "Each result shows whether the donor has completed the standard waiting period.",
+            },
+          ].map((tip) => (
+            <div
+              key={tip.title}
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
+                <tip.icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-3 text-sm font-bold text-slate-900">{tip.title}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">{tip.desc}</p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <section className="mt-10" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-4 no-print">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                {loading ? "Searching donors…" : `Matching Donors (${total})`}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">{describeFilters(submittedFilters)}</p>
+            </div>
+            {!loading && results.length > 0 && (
               <button
                 type="button"
                 onClick={handleExportPdf}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 print:hidden"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
               >
-                <FileDown className="h-4 w-4" />
+                <FileDown className="h-4 w-4" aria-hidden="true" />
                 Export Results as PDF
               </button>
             )}
@@ -198,72 +396,108 @@ export default function SearchDonorsPage() {
 
           {loading ? (
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((n) => (
-                <div key={n} className="h-36 animate-pulse rounded-2xl bg-white" />
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div
+                  key={n}
+                  className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white"
+                />
               ))}
+            </div>
+          ) : error ? (
+            <div className="mt-6">
+              <ErrorState
+                message={error}
+                onRetry={() => void runSearch(submittedFilters, page)}
+              />
             </div>
           ) : results.length === 0 ? (
-            <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <p className="text-sm font-semibold text-slate-800">No matching active donors found</p>
-              <p className="mt-1 text-xs text-slate-500">
-                Try broadening your upazila or district filter.
-              </p>
+            <div className="mt-6">
+              <EmptyState
+                icon={<Search className="h-8 w-8" />}
+                title="No matching active donors found"
+                description="Try removing the upazila filter, widening the district, or enabling compatible blood groups."
+              />
             </div>
           ) : (
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map((donor) => (
-                <div
-                  key={donor.id}
-                  className="flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-                >
-                  {donor.avatar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={donor.avatar}
-                      alt={donor.name}
-                      className="h-12 w-12 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-100 text-sm font-bold text-rose-800">
-                      {donor.name.slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="truncate text-sm font-bold text-slate-900">{donor.name}</h3>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">
-                        <Droplet className="h-3 w-3 fill-current" />
-                        {donor.bloodGroup}
+            <>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {results.map((donor) => (
+                  <article
+                    key={donor.id}
+                    className="print-area flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-rose-200 hover:shadow-md"
+                  >
+                    {donor.avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={donor.avatar}
+                        alt={`${donor.name} profile photo`}
+                        className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
+                      />
+                    ) : (
+                      <span
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-100 text-sm font-bold text-rose-800"
+                        aria-hidden="true"
+                      >
+                        {donor.name.slice(0, 1).toUpperCase()}
                       </span>
-                    </div>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-slate-600">
-                      <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                      {donor.upazila}, {donor.district}
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-medium text-emerald-700">
-                        {donor.waitingStatus === "in_cooldown"
-                          ? "In 120-Day Waiting Period"
-                          : "Waiting Period Completed"}
-                      </span>
-                      {donor.matchType && (
-                        <span
-                          className={
-                            donor.matchType === "exact"
-                              ? "rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
-                              : "rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700"
-                          }
-                        >
-                          {donor.matchType === "exact" ? "Exact Match" : "Compatible Match"}
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="truncate text-sm font-bold text-slate-900">{donor.name}</h3>
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">
+                          <Droplet className="h-3 w-3 fill-current" aria-hidden="true" />
+                          {donor.bloodGroup}
                         </span>
-                      )}
+                      </div>
+                      <p className="mt-1 flex items-center gap-1 text-xs text-slate-600">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                        <span className="truncate">
+                          {donor.upazila}, {donor.district}
+                        </span>
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {donor.waitingStatus === "in_cooldown" ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                            <Clock className="h-3 w-3" aria-hidden="true" />
+                            In 120-day waiting period
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
+                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            Waiting period completed
+                          </span>
+                        )}
+                        {donor.matchType && (
+                          <span
+                            className={cn(
+                              "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                              donor.matchType === "exact"
+                                ? "bg-rose-50 text-rose-700"
+                                : "bg-sky-50 text-sky-700"
+                            )}
+                          >
+                            {donor.matchType === "exact" ? "Exact match" : "Compatible match"}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </article>
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="no-print mt-8">
+                  <Pagination
+                    page={page}
+                    totalPages={totalPages}
+                    total={total}
+                    onPageChange={handlePageChange}
+                  />
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
-        </div>
+        </section>
       )}
     </div>
   );

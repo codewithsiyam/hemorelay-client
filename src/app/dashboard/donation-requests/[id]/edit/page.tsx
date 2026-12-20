@@ -1,17 +1,29 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, Eye, Lock } from "lucide-react";
 import { BLOOD_GROUPS, DISTRICTS, UPAZILAS_BY_DISTRICT } from "@/data/bangladesh";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { ErrorState } from "@/components/ui/AsyncState";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { apiFetch } from "@/lib/api/client";
 import type { DonationRequest } from "@/types";
 import { toast } from "sonner";
+
+const inputClass =
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-rose-600 focus:outline-none";
 
 export default function EditDonationRequestPage() {
   const params = useParams();
   const id = String(params.id || "");
   const router = useRouter();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [request, setRequest] = useState<DonationRequest | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     recipientName: "",
@@ -26,8 +38,15 @@ export default function EditDonationRequestPage() {
   });
 
   useEffect(() => {
-    apiFetch<DonationRequest>(`/api/donation-requests/${id}`, { requireAuth: true })
-      .then((data) => {
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        const data = await apiFetch<DonationRequest>(`/api/donation-requests/${id}`, {
+          requireAuth: true,
+        });
+        if (cancelled) return;
+        setRequest(data);
         setForm({
           recipientName: data.recipientName,
           recipientDistrict: data.recipientDistrict,
@@ -39,15 +58,34 @@ export default function EditDonationRequestPage() {
           donationTime: data.donationTime,
           requestMessage: data.requestMessage,
         });
-      })
-      .catch(() => toast.error("Failed to load request"))
-      .finally(() => setLoading(false));
-  }, [id]);
+        setLoadError("");
+      } catch (err) {
+        if (cancelled) return;
+        setRequest(null);
+        setLoadError(err instanceof Error ? err.message : "Failed to load this request.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [id, reloadKey]);
 
   const upazilas = UPAZILAS_BY_DISTRICT[form.recipientDistrict] || [];
+  const todayDhaka = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+  const canEdit = request
+    ? request.status === "pending" || user?.role === "admin"
+    : false;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!request) return;
+    if (form.donationDate < todayDhaka) {
+      toast.error("Donation date cannot be in the past.");
+      return;
+    }
     setSaving(true);
     try {
       await apiFetch(`/api/donation-requests/${id}`, {
@@ -56,7 +94,9 @@ export default function EditDonationRequestPage() {
         body: JSON.stringify(form),
       });
       toast.success("Donation request updated!");
-      router.push("/dashboard/my-donation-requests");
+      router.push(
+        user?.role === "admin" ? "/dashboard/all-blood-donation-request" : "/dashboard/my-donation-requests"
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Update failed");
     } finally {
@@ -64,141 +104,276 @@ export default function EditDonationRequestPage() {
     }
   };
 
-  if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-white" />;
+  const backHref =
+    user?.role === "admin" ? "/dashboard/all-blood-donation-request" : "/dashboard/my-donation-requests";
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-5">
+        <div className="h-4 w-44 animate-pulse rounded bg-slate-200" />
+        <div className="h-[28rem] animate-pulse rounded-3xl border border-slate-200 bg-white" />
+      </div>
+    );
+  }
+
+  if (loadError || !request) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-5">
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-rose-700"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back
+        </Link>
+        <ErrorState
+          message={loadError || "This donation request could not be found."}
+          onRetry={() => setReloadKey((k) => k + 1)}
+        />
+      </div>
+    );
+  }
+
+  if (!canEdit) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-5">
+        <Link
+          href={backHref}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-rose-700"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back
+        </Link>
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h1 className="mt-4 text-xl font-bold text-slate-900">This request can no longer be edited</h1>
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+            Requests can only be edited while their status is <strong>pending</strong>. This request
+            is currently:
+          </p>
+          <div className="mt-3 flex justify-center">
+            <StatusBadge status={request.status} />
+          </div>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <Link
+              href={`/donation-requests/${request.id}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+            >
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              View Request Details
+            </Link>
+            <Link
+              href={backHref}
+              className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              Back to Requests
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <h1 className="text-xl font-bold text-slate-900">Edit Donation Request</h1>
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+    <div className="mx-auto max-w-3xl space-y-5">
+      <Link
+        href={backHref}
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition hover:text-rose-700"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        Back to Requests
+      </Link>
+
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-5">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Recipient Name</label>
-            <input
-              type="text"
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+              Edit Donation Request
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Update details for <strong>{request.recipientName}</strong>.
+              {user?.role === "admin" && request.status !== "pending"
+                ? " As an administrator, this edit will be recorded in the audit log."
+                : ""}
+            </p>
+          </div>
+          <StatusBadge status={request.status} />
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-recipient-name" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Recipient Name
+              </label>
+              <input
+                id="edit-recipient-name"
+                type="text"
+                required
+                minLength={2}
+                value={form.recipientName}
+                onChange={(e) => setForm((f) => ({ ...f, recipientName: e.target.value }))}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-blood" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Blood Group
+              </label>
+              <select
+                id="edit-blood"
+                value={form.bloodGroup}
+                onChange={(e) => setForm((f) => ({ ...f, bloodGroup: e.target.value }))}
+                className={inputClass}
+              >
+                {BLOOD_GROUPS.map((bg) => (
+                  <option key={bg} value={bg}>
+                    {bg}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-district" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                District
+              </label>
+              <select
+                id="edit-district"
+                value={form.recipientDistrict}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    recipientDistrict: e.target.value,
+                    recipientUpazila: UPAZILAS_BY_DISTRICT[e.target.value]?.[0] || "",
+                  }))
+                }
+                className={inputClass}
+              >
+                {DISTRICTS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="edit-upazila" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Upazila
+              </label>
+              <select
+                id="edit-upazila"
+                value={form.recipientUpazila}
+                onChange={(e) => setForm((f) => ({ ...f, recipientUpazila: e.target.value }))}
+                className={inputClass}
+              >
+                {upazilas.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-hospital" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Hospital Name
+              </label>
+              <input
+                id="edit-hospital"
+                type="text"
+                required
+                minLength={2}
+                value={form.hospitalName}
+                onChange={(e) => setForm((f) => ({ ...f, hospitalName: e.target.value }))}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-address" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Address Line
+              </label>
+              <input
+                id="edit-address"
+                type="text"
+                required
+                minLength={3}
+                value={form.addressLine}
+                onChange={(e) => setForm((f) => ({ ...f, addressLine: e.target.value }))}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-date" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Donation Date
+              </label>
+              <input
+                id="edit-date"
+                type="date"
+                required
+                min={todayDhaka}
+                value={form.donationDate}
+                onChange={(e) => setForm((f) => ({ ...f, donationDate: e.target.value }))}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-time" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Donation Time
+              </label>
+              <input
+                id="edit-time"
+                type="time"
+                required
+                value={form.donationTime}
+                onChange={(e) => setForm((f) => ({ ...f, donationTime: e.target.value }))}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="edit-message" className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Request Message
+            </label>
+            <textarea
+              id="edit-message"
+              rows={4}
               required
-              value={form.recipientName}
-              onChange={(e) => setForm((f) => ({ ...f, recipientName: e.target.value }))}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              minLength={5}
+              maxLength={1000}
+              value={form.requestMessage}
+              onChange={(e) => setForm((f) => ({ ...f, requestMessage: e.target.value }))}
+              className={inputClass}
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Blood Group</label>
-            <select
-              value={form.bloodGroup}
-              onChange={(e) => setForm((f) => ({ ...f, bloodGroup: e.target.value }))}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+
+          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-5">
+            <Link
+              href={backHref}
+              className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              {BLOOD_GROUPS.map((bg) => (
-                <option key={bg} value={bg}>
-                  {bg}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">District</label>
-            <select
-              value={form.recipientDistrict}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  recipientDistrict: e.target.value,
-                  recipientUpazila: UPAZILAS_BY_DISTRICT[e.target.value]?.[0] || "",
-                }))
-              }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-xl bg-rose-700 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800 disabled:opacity-50"
             >
-              {DISTRICTS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
+              {saving ? "Updating…" : "Update Donation Request"}
+            </button>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Upazila</label>
-            <select
-              value={form.recipientUpazila}
-              onChange={(e) => setForm((f) => ({ ...f, recipientUpazila: e.target.value }))}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            >
-              {upazilas.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Hospital Name</label>
-            <input
-              type="text"
-              required
-              value={form.hospitalName}
-              onChange={(e) => setForm((f) => ({ ...f, hospitalName: e.target.value }))}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Address Line</label>
-            <input
-              type="text"
-              required
-              value={form.addressLine}
-              onChange={(e) => setForm((f) => ({ ...f, addressLine: e.target.value }))}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Donation Date</label>
-            <input
-              type="date"
-              required
-              value={form.donationDate}
-              onChange={(e) => setForm((f) => ({ ...f, donationDate: e.target.value }))}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Donation Time</label>
-            <input
-              type="time"
-              required
-              value={form.donationTime}
-              onChange={(e) => setForm((f) => ({ ...f, donationTime: e.target.value }))}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Request Message</label>
-          <textarea
-            rows={4}
-            required
-            value={form.requestMessage}
-            onChange={(e) => setForm((f) => ({ ...f, requestMessage: e.target.value }))}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-xl bg-rose-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
-        >
-          {saving ? "Updating..." : "Update Donation Request"}
-        </button>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

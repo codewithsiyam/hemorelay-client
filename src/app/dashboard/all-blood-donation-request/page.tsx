@@ -1,11 +1,25 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { Droplet, Eye, Pencil, ShieldCheck, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
+import { Modal } from "@/components/ui/Modal";
+import { Pagination } from "@/components/ui/Pagination";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { apiFetch } from "@/lib/api/client";
 import type { DonationRequest, PaginationMeta } from "@/types";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+
+const STATUS_OPTIONS = [
+  { value: "", label: "All statuses" },
+  { value: "pending", label: "Pending" },
+  { value: "inprogress", label: "In Progress" },
+  { value: "done", label: "Done" },
+  { value: "canceled", label: "Canceled" },
+];
 
 export default function AllBloodDonationRequestsPage() {
   const { user } = useAuth();
@@ -14,248 +28,398 @@ export default function AllBloodDonationRequestsPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [deleteTarget, setDeleteTarget] = useState<DonationRequest | null>(null);
+  const [statusAction, setStatusAction] = useState<{
+    request: DonationRequest;
+    status: "done" | "canceled";
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const isAdmin = user?.role === "admin";
   const isVolunteer = user?.role === "volunteer";
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({ scope: "all", page: String(page), limit: "10" });
-      if (statusFilter) params.set("status", statusFilter);
-      const res = await apiFetch<{ items: DonationRequest[]; pagination: PaginationMeta }>(
-        `/api/donation-requests?${params.toString()}`,
-        { requireAuth: true }
-      );
-      setItems(res.items);
-      setPagination(res.pagination);
-    } catch {
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, statusFilter]);
+  const canView = isAdmin || isVolunteer;
 
   useEffect(() => {
-    if (isAdmin || isVolunteer) load();
-  }, [isAdmin, isVolunteer, load]);
+    if (!canView) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({ scope: "all", page: String(page), limit: "10" });
+        if (statusFilter) params.set("status", statusFilter);
+        const res = await apiFetch<{ items: DonationRequest[]; pagination: PaginationMeta }>(
+          `/api/donation-requests?${params.toString()}`,
+          { requireAuth: true }
+        );
+        if (cancelled) return;
+        setItems(res.items);
+        setPagination(res.pagination);
+        setError("");
+      } catch (err) {
+        if (cancelled) return;
+        setItems([]);
+        setPagination(null);
+        setError(err instanceof Error ? err.message : "Unable to load donation requests.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [canView, page, statusFilter, reloadKey]);
 
-  if (!isAdmin && !isVolunteer) {
+  const refresh = () => setReloadKey((key) => key + 1);
+
+  if (!canView) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-800">
-        Access denied: Only administrators and volunteers can view all blood donation requests.
+      <div
+        role="alert"
+        className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-800"
+      >
+        Access denied: only administrators and volunteers can view all blood donation requests.
       </div>
     );
   }
 
-  const handleStatusChange = async (id: string, status: "done" | "canceled") => {
+  const handleStatusChange = async () => {
+    if (!statusAction) return;
+    setBusy(true);
     try {
-      await apiFetch(`/api/donation-requests/${id}/status`, {
+      await apiFetch(`/api/donation-requests/${statusAction.request.id}/status`, {
         method: "PATCH",
         requireAuth: true,
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status: statusAction.status }),
       });
-      toast.success(`Status updated to ${status}`);
-      load();
+      toast.success(
+        statusAction.status === "done"
+          ? "Donation marked as done. Donor cooldown updated."
+          : "Request marked as canceled."
+      );
+      setStatusAction(null);
+      refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to update status");
+    } finally {
+      setBusy(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!deleteId) return;
+    if (!deleteTarget || !isAdmin) return;
+    setBusy(true);
     try {
-      await apiFetch(`/api/donation-requests/${deleteId}`, {
+      await apiFetch(`/api/donation-requests/${deleteTarget.id}`, {
         method: "DELETE",
         requireAuth: true,
       });
       toast.success("Donation request deleted");
-      setDeleteId(null);
-      load();
+      setDeleteTarget(null);
+      refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Delete failed");
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">All Blood Donation Requests</h1>
-          <p className="text-xs text-slate-500">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-rose-700">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            {isVolunteer ? "Volunteer view" : "Administrator view"}
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+            All Blood Donation Requests
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">
             {isVolunteer
-              ? "Volunteer view: filter all requests and update in-progress donation status only."
-              : "Administrator view: full management across all blood donation requests."}
+              ? "Filter every request and update in-progress donations to Done or Canceled. Editing and deletion stay with administrators."
+              : "Full management across every blood donation request, including edits and audited deletion."}
           </p>
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-        >
-          <option value="">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="inprogress">In Progress</option>
-          <option value="done">Done</option>
-          <option value="canceled">Canceled</option>
-        </select>
+        <div className="flex items-center gap-2">
+          <label htmlFor="status-filter" className="text-xs font-semibold text-slate-600">
+            Status
+          </label>
+          <select
+            id="status-filter"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm"
+          >
+            {STATUS_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Recipient</th>
-              <th className="px-4 py-3">Location</th>
-              <th className="px-4 py-3">Date & Time</th>
-              <th className="px-4 py-3">Blood</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Donor Info</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {loading ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
-                  Loading...
-                </td>
-              </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                  No requests found.
-                </td>
-              </tr>
-            ) : (
-              items.map((req) => (
-                <tr key={req.id}>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{req.recipientName}</td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {req.recipientUpazila}, {req.recipientDistrict}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {req.donationDate} · {req.donationTime}
-                  </td>
-                  <td className="px-4 py-3 font-bold text-rose-700">{req.bloodGroup}</td>
-                  <td className="px-4 py-3">
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-700">
-                      {req.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
-                    {req.status === "inprogress" && req.donorName ? (
-                      <div>
-                        <p className="font-semibold text-slate-800">{req.donorName}</p>
-                        <p>{req.donorEmail}</p>
-                      </div>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {req.status === "inprogress" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleStatusChange(req.id, "done")}
-                            className="rounded bg-emerald-600 px-2 py-1 text-xs font-semibold text-white"
-                          >
-                            Done
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleStatusChange(req.id, "canceled")}
-                            className="rounded bg-amber-600 px-2 py-1 text-xs font-semibold text-white"
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      )}
-                      {isAdmin && (
-                        <>
+      <div className="flex items-center justify-between gap-3 text-xs text-slate-500">
+        <p aria-live="polite">
+          {loading
+            ? "Loading requests…"
+            : `${pagination?.total ?? items.length} request${(pagination?.total ?? items.length) === 1 ? "" : "s"} found`}
+        </p>
+        {isAdmin && (
+          <p className="hidden items-center gap-1.5 sm:inline-flex">
+            <Droplet className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
+            In-progress requests can be marked Done or Canceled
+          </p>
+        )}
+      </div>
+
+      {error ? (
+        <ErrorState message={error} onRetry={refresh} />
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto thin-scrollbar">
+            <table className="data-table w-full text-left text-sm">
+              <caption className="sr-only">All blood donation requests</caption>
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" className="px-4 py-3">Recipient</th>
+                  <th scope="col" className="px-4 py-3">Location</th>
+                  <th scope="col" className="px-4 py-3">Date &amp; Time</th>
+                  <th scope="col" className="px-4 py-3">Blood</th>
+                  <th scope="col" className="px-4 py-3">Status</th>
+                  <th scope="col" className="px-4 py-3">Donor Info</th>
+                  <th scope="col" className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  [1, 2, 3, 4].map((row) => (
+                    <tr key={row}>
+                      {[1, 2, 3, 4, 5, 6, 7].map((cell) => (
+                        <td key={cell} className="px-4 py-4">
+                          <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                ) : items.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10">
+                      <EmptyState
+                        className="border-0 bg-transparent py-4 shadow-none"
+                        icon={<Droplet className="h-9 w-9" />}
+                        title={
+                          statusFilter
+                            ? `No ${statusFilter} requests found`
+                            : "No donation requests recorded yet"
+                        }
+                        description={
+                          statusFilter
+                            ? "Try selecting a different status filter."
+                            : "Once donors create blood requests they will appear here for coordination."
+                        }
+                        action={
+                          statusFilter ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStatusFilter("");
+                                setPage(1);
+                              }}
+                              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              Clear filter
+                            </button>
+                          ) : undefined
+                        }
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  items.map((req) => (
+                    <tr key={req.id} className="align-top transition hover:bg-slate-50/70">
+                      <td className="px-4 py-3.5">
+                        <p className="font-semibold text-slate-900">{req.recipientName}</p>
+                        <p className="text-[11px] text-slate-500">{req.hospitalName}</p>
+                      </td>
+                      <td className="px-4 py-3.5 text-slate-600">
+                        {req.recipientUpazila}, {req.recipientDistrict}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-slate-600">
+                        {req.donationDate} · {req.donationTime}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-inset ring-rose-600/20">
+                          {req.bloodGroup}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <StatusBadge status={req.status} />
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-slate-600">
+                        {req.status === "inprogress" && req.donorName ? (
+                          <div>
+                            <p className="font-semibold text-slate-800">{req.donorName}</p>
+                            <p>{req.donorEmail}</p>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {req.status === "inprogress" && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setStatusAction({ request: req, status: "done" })}
+                                className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                              >
+                                Done
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setStatusAction({ request: req, status: "canceled" })}
+                                className="rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          )}
                           <Link
                             href={`/donation-requests/${req.id}`}
-                            className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                           >
+                            <Eye className="h-3 w-3" aria-hidden="true" />
                             View
                           </Link>
-                          <Link
-                            href={`/dashboard/donation-requests/${req.id}/edit`}
-                            className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700"
-                          >
-                            Edit
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteId(req.id)}
-                            className="rounded border border-rose-200 px-2 py-1 text-xs font-semibold text-rose-700"
-                          >
-                            Delete
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50"
-          >
-            Previous
-          </button>
-          <span className="text-xs text-slate-600">
-            Page {pagination.page} of {pagination.totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= pagination.totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50"
-          >
-            Next
-          </button>
+                          {isAdmin && (
+                            <>
+                              <Link
+                                href={`/dashboard/donation-requests/${req.id}/edit`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                              >
+                                <Pencil className="h-3 w-3" aria-hidden="true" />
+                                Edit
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(req)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50"
+                                aria-label={`Delete request for ${req.recipientName}`}
+                              >
+                                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                Delete
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {deleteId && isAdmin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">Delete Donation Request?</h3>
-            <p className="mt-1 text-xs text-slate-600">This action cannot be undone.</p>
-            <div className="mt-5 flex justify-end gap-2">
+      {pagination && pagination.totalPages > 1 && (
+        <Pagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          onPageChange={(next) => setPage(next)}
+        />
+      )}
+
+      <Modal
+        open={Boolean(statusAction)}
+        onClose={() => {
+          if (!busy) setStatusAction(null);
+        }}
+        title={
+          statusAction?.status === "done"
+            ? "Mark Donation as Done?"
+            : "Cancel This In-Progress Donation?"
+        }
+        description={
+          statusAction?.status === "done"
+            ? "The requester will be notified and the assigned donor's last donation date will be recorded for the 120-day cooldown."
+            : "The requester and assigned donor will be notified that this donation was canceled."
+        }
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setStatusAction(null)}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              Go Back
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleStatusChange}
+              className={cn(
+                "rounded-lg px-4 py-2 text-xs font-semibold text-white transition disabled:opacity-50",
+                statusAction?.status === "done"
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-amber-600 hover:bg-amber-700"
+              )}
+            >
+              {busy
+                ? "Updating…"
+                : statusAction?.status === "done"
+                  ? "Confirm Done"
+                  : "Confirm Cancel"}
+            </button>
+          </>
+        }
+      />
+
+      {isAdmin && (
+        <Modal
+          open={Boolean(deleteTarget)}
+          onClose={() => {
+            if (!busy) setDeleteTarget(null);
+          }}
+          title="Delete Donation Request?"
+          description={
+            deleteTarget
+              ? `This removes the request for ${deleteTarget.recipientName} from active listings. An audit log entry will be recorded.`
+              : undefined
+          }
+          size="sm"
+          footer={
+            <>
               <button
                 type="button"
-                onClick={() => setDeleteId(null)}
-                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700"
+                disabled={busy}
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
-                Cancel
+                Keep Request
               </button>
               <button
                 type="button"
+                disabled={busy}
                 onClick={handleDelete}
-                className="rounded-lg bg-rose-700 px-4 py-2 text-xs font-semibold text-white"
+                className="rounded-lg bg-rose-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-800 disabled:opacity-50"
               >
-                Confirm Delete
+                {busy ? "Deleting…" : "Delete Request"}
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        />
       )}
     </div>
   );

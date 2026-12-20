@@ -1,56 +1,120 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Check, ImagePlus, Lock, Pencil, Upload, X } from "lucide-react";
 import { BLOOD_GROUPS, DISTRICTS, UPAZILAS_BY_DISTRICT } from "@/data/bangladesh";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { DonorIdCard } from "@/components/dashboard/DonorIdCard";
 import { apiFetch } from "@/lib/api/client";
+import { uploadAvatarFile, validateAvatarFile } from "@/lib/api/upload-avatar";
+import { cn } from "@/lib/utils";
+import type { BloodGroup } from "@/data/bangladesh";
 import { toast } from "sonner";
+
+interface ProfileForm {
+  name: string;
+  avatar: string;
+  bloodGroup: BloodGroup;
+  district: string;
+  upazila: string;
+  isAvailable: boolean;
+}
+
+function formFromUser(user: {
+  name: string;
+  avatar: string | null;
+  bloodGroup: BloodGroup;
+  district: string;
+  upazila: string;
+  isAvailable: boolean;
+}): ProfileForm {
+  return {
+    name: user.name,
+    avatar: user.avatar || "",
+    bloodGroup: user.bloodGroup,
+    district: user.district,
+    upazila: user.upazila,
+    isAvailable: user.isAvailable,
+  };
+}
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [name, setName] = useState("");
-  const [avatar, setAvatar] = useState("");
-  const [bloodGroup, setBloodGroup] = useState("O+");
-  const [district, setDistrict] = useState("Dhaka");
-  const [upazila, setUpazila] = useState("Savar");
-  const [isAvailable, setIsAvailable] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [nameError, setNameError] = useState("");
+  const [form, setForm] = useState<ProfileForm | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const syncFromUser = () => {
+  // Enter edit mode with a fresh copy of the current profile whenever the user clicks Edit
+  const startEditing = () => {
     if (!user) return;
-    setName(user.name);
-    setAvatar(user.avatar || "");
-    setBloodGroup(user.bloodGroup);
-    setDistrict(user.district);
-    setUpazila(user.upazila);
-    setIsAvailable(user.isAvailable);
+    setForm(formFromUser(user));
+    setNameError("");
+    setEditing(true);
   };
 
   useEffect(() => {
-    syncFromUser();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+    if (!editing && user) {
+      const timer = window.setTimeout(() => setForm(formFromUser(user)), 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [editing, user]);
 
   if (!user) return null;
-  const upazilas = UPAZILAS_BY_DISTRICT[district] || [];
+
+  const activeForm = form ?? formFromUser(user);
+  const upazilas = UPAZILAS_BY_DISTRICT[activeForm.district] || [];
+  const isDonor = user.role === "donor";
+
+  const updateField = <K extends keyof ProfileForm>(key: K, value: ProfileForm[K]) => {
+    setForm((prev) => ({ ...(prev ?? formFromUser(user)), [key]: value }));
+  };
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const validationError = validateAvatarFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+    setUploading(true);
+    try {
+      const url = await uploadAvatarFile(file);
+      updateField("avatar", url);
+      toast.success("Image uploaded. Save changes to keep it.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Avatar upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = activeForm.name.trim();
+    if (trimmedName.length < 2) {
+      setNameError("Name must be at least 2 characters.");
+      return;
+    }
+    setNameError("");
     setSaving(true);
     try {
+      const payload: Record<string, unknown> = {
+        name: trimmedName,
+        avatar: activeForm.avatar.trim(),
+        bloodGroup: activeForm.bloodGroup,
+        district: activeForm.district,
+        upazila: activeForm.upazila,
+        isAvailable: activeForm.isAvailable,
+      };
       await apiFetch("/api/users/me", {
         method: "PATCH",
         requireAuth: true,
-        body: JSON.stringify({
-          name,
-          avatar,
-          bloodGroup,
-          district,
-          upazila,
-          isAvailable,
-        }),
+        body: JSON.stringify(payload),
       });
       await refreshUser();
       setEditing(false);
@@ -62,148 +126,293 @@ export default function ProfilePage() {
     }
   };
 
+  const readOnlyInput =
+    "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 disabled:cursor-default disabled:opacity-100";
+  const editInput =
+    "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-rose-600 focus:outline-none";
+
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <DonorIdCard user={user} />
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-5">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">My Profile</h1>
-          <p className="text-xs text-slate-500">Manage your donor details and availability</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-rose-700">Account</p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">My Profile</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Review your details first, then choose Edit to make changes.
+          </p>
         </div>
         {!editing ? (
           <button
             type="button"
-            onClick={() => setEditing(true)}
-            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            onClick={startEditing}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
           >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
             Edit Profile
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={() => {
-              syncFromUser();
-              setEditing(false);
-            }}
-            className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700"
-          >
-            Cancel
-          </button>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+            Editing — remember to save
+          </span>
         )}
       </div>
 
-      <form onSubmit={handleSave} className="mt-6 space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Name</label>
+      {isDonor && <DonorIdCard user={user} />}
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <form onSubmit={handleSave} className="space-y-5" noValidate>
+          {/* Avatar */}
+          <div className="flex flex-wrap items-center gap-4">
+            {activeForm.avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={activeForm.avatar}
+                alt="Profile avatar preview"
+                className="h-20 w-20 rounded-2xl border border-slate-200 object-cover shadow-sm"
+              />
+            ) : (
+              <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-rose-50 text-2xl font-extrabold text-rose-700 ring-1 ring-inset ring-rose-200">
+                {activeForm.name.slice(0, 1).toUpperCase() || "U"}
+              </span>
+            )}
+            <div className="min-w-0 flex-1 space-y-2">
+              <p className="text-xs font-semibold text-slate-700">Profile photo</p>
+              {editing ? (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      ref={fileInputRef}
+                      id="profile-avatar-file"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={handleFileSelect}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploading}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      {uploading ? "Uploading…" : "Upload Image"}
+                    </button>
+                    {activeForm.avatar && (
+                      <button
+                        type="button"
+                        onClick={() => updateField("avatar", "")}
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <label htmlFor="profile-avatar-url" className="sr-only">
+                    Avatar image URL
+                  </label>
+                  <input
+                    id="profile-avatar-url"
+                    type="url"
+                    inputMode="url"
+                    placeholder="or paste a direct https:// image URL"
+                    value={activeForm.avatar}
+                    onChange={(e) => updateField("avatar", e.target.value)}
+                    className={editInput}
+                  />
+                  <p className="text-[11px] text-slate-500">
+                    JPEG, PNG, or WebP up to 2 MB. Images are validated before upload.
+                  </p>
+                </>
+              ) : (
+                <p className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {activeForm.avatar ? "Photo added" : "No photo added yet"}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="border-t border-slate-100" />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="profile-name"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Full Name
+              </label>
+              <input
+                id="profile-name"
+                type="text"
+                autoComplete="name"
+                disabled={!editing}
+                value={activeForm.name}
+                onChange={(e) => {
+                  updateField("name", e.target.value);
+                  if (nameError) setNameError("");
+                }}
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? "profile-name-error" : undefined}
+                className={editing ? editInput : readOnlyInput}
+              />
+              {nameError && (
+                <p id="profile-name-error" role="alert" className="mt-1 text-xs font-medium text-rose-700">
+                  {nameError}
+                </p>
+              )}
+            </div>
+            <div>
+              <label
+                htmlFor="profile-email"
+                className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700"
+              >
+                Email Address
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                  Always read-only
+                </span>
+              </label>
+              <input
+                id="profile-email"
+                type="email"
+                readOnly
+                aria-readonly="true"
+                value={user.email}
+                className={cn(readOnlyInput, "text-slate-600")}
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Your sign-in email can never be changed from the profile.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="profile-blood"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Blood Group
+              </label>
+              <select
+                id="profile-blood"
+                disabled={!editing}
+                value={activeForm.bloodGroup}
+                onChange={(e) => updateField("bloodGroup", e.target.value as BloodGroup)}
+                className={cn(editing ? editInput : readOnlyInput, editing && "bg-white")}
+              >
+                {BLOOD_GROUPS.map((bg) => (
+                  <option key={bg} value={bg}>
+                    {bg}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="profile-district"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                District
+              </label>
+              <select
+                id="profile-district"
+                disabled={!editing}
+                value={activeForm.district}
+                onChange={(e) => {
+                  const nextDistrict = e.target.value;
+                  const nextUpazila = UPAZILAS_BY_DISTRICT[nextDistrict]?.[0] || "";
+                  setForm((prev) => ({
+                    ...(prev ?? formFromUser(user)),
+                    district: nextDistrict,
+                    upazila: nextUpazila,
+                  }));
+                }}
+                className={cn(editing ? editInput : readOnlyInput, editing && "bg-white")}
+              >
+                {DISTRICTS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="profile-upazila"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Upazila
+              </label>
+              <select
+                id="profile-upazila"
+                disabled={!editing}
+                value={activeForm.upazila}
+                onChange={(e) => updateField("upazila", e.target.value)}
+                className={cn(editing ? editInput : readOnlyInput, editing && "bg-white")}
+              >
+                {upazilas.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <label
+            className={cn(
+              "flex items-start gap-3 rounded-xl border p-4 text-sm",
+              editing
+                ? "cursor-pointer border-slate-200 bg-slate-50/60"
+                : "border-slate-100 bg-slate-50/40"
+            )}
+          >
             <input
-              type="text"
+              type="checkbox"
               disabled={!editing}
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
+              checked={activeForm.isAvailable}
+              onChange={(e) => updateField("isAvailable", e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-rose-700"
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Email (Always Read-only)
-            </label>
-            <input
-              type="email"
-              disabled
-              value={user.email}
-              className="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-500"
-            />
-          </div>
-        </div>
+            <span>
+              <span className="block font-semibold text-slate-800">
+                Available to donate — show me in donor search
+              </span>
+              <span className="mt-0.5 block text-xs text-slate-500">
+                Uncheck to hide your profile from public donor search results. Your account stays
+                active either way.
+              </span>
+            </span>
+          </label>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Avatar URL</label>
-          <input
-            type="url"
-            disabled={!editing}
-            value={avatar}
-            onChange={(e) => setAvatar(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
-          />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Blood Group</label>
-            <select
-              disabled={!editing}
-              value={bloodGroup}
-              onChange={(e) => setBloodGroup(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-50"
-            >
-              {BLOOD_GROUPS.map((bg) => (
-                <option key={bg} value={bg}>
-                  {bg}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">District</label>
-            <select
-              disabled={!editing}
-              value={district}
-              onChange={(e) => {
-                setDistrict(e.target.value);
-                setUpazila(UPAZILAS_BY_DISTRICT[e.target.value]?.[0] || "");
-              }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-50"
-            >
-              {DISTRICTS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Upazila</label>
-            <select
-              disabled={!editing}
-              value={upazila}
-              onChange={(e) => setUpazila(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-50"
-            >
-              {upazilas.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <label className="flex items-center gap-2.5 pt-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            disabled={!editing}
-            checked={isAvailable}
-            onChange={(e) => setIsAvailable(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-rose-700"
-          />
-          Show me in public donor search results (Available to donate)
-        </label>
-
-        {editing && (
-          <div className="pt-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-rose-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
-            >
-              {saving ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
-        )}
-      </form>
+          {editing && (
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-5">
+              <button
+                type="button"
+                disabled={saving || uploading}
+                onClick={() => {
+                  setForm(formFromUser(user));
+                  setNameError("");
+                  setEditing(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving || uploading}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800 disabled:opacity-50"
+              >
+                <Check className="h-4 w-4" aria-hidden="true" />
+                {saving ? "Saving…" : "Save Changes"}
+              </button>
+            </div>
+          )}
+        </form>
       </div>
     </div>
   );

@@ -1,17 +1,281 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #f7f9fc;
-  --foreground: #14243a;
+  color-scheme: light;
+  --background: #f6f8fb;
+  --foreground: #13233a;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --surface-strong: #0f1c2e;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --muted: #64748b;
+  --brand: #be123c;
+  --brand-strong: #9f1239;
+  --brand-soft: #fff1f2;
+  --success: #047857;
+  --warning: #b45309;
+  --info: #0369a1;
+  --chart-grid: #e2e8f0;
+  --chart-text: #475569;
 }
 
 .dark {
-  --background: #0f172a;
-  --foreground: #f8fafc;
+  color-scheme: dark;
+  --background: #070d19;
+  --foreground: #f1f5f9;
+  --surface: #0f1a2b;
+  --surface-muted: #162338;
+  --surface-strong: #0a1424;
+  --border: #223149;
+  --border-strong: #33465f;
+  --muted: #94a3b8;
+  --brand: #fb7185;
+  --brand-strong: #f43f5e;
+  --brand-soft: rgba(190, 18, 60, 0.18);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --info: #38bdf8;
+  --chart-grid: #223149;
+  --chart-text: #94a3b8;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--border);
+  --color-brand: var(--brand);
+  --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-manrope), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Consistent, visible keyboard focus everywhere (including inputs that use focus:outline-none) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand) !important;
+  outline-offset: 2px !important;
+  border-radius: 0.5rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------------
+   Dark-mode compatibility layer for existing utility classes.
+   New components can use tokens (bg-surface, text-foreground, border-line)
+   or Tailwind `dark:` variants; this keeps every existing page legible.
+--------------------------------------------------------------------------- */
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/80 {
+  background-color: var(--surface) !important;
+}
+.dark .bg-slate-50,
+.dark .bg-slate-50\/80 {
+  background-color: #0b1526 !important;
+}
+.dark .bg-slate-100 {
+  background-color: #1a2940 !important;
+}
+.dark .bg-slate-200 {
+  background-color: #273954 !important;
+}
+.dark .bg-slate-900 {
+  background-color: #e2e8f0 !important;
+}
+.dark .text-slate-950,
+.dark .text-slate-900 {
+  color: #f8fafc !important;
+}
+.dark .text-slate-800 {
+  color: #e2e8f0 !important;
+}
+.dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+.dark .text-slate-600 {
+  color: #a8b8cd !important;
+}
+.dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+.dark .text-slate-400 {
+  color: #8798ad !important;
+}
+.dark .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+.dark .border-slate-100,
+.dark .border-slate-200 {
+  border-color: var(--border) !important;
+}
+.dark .border-slate-300 {
+  border-color: var(--border-strong) !important;
+}
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border) !important;
+}
+.dark .bg-rose-50,
+.dark .hover\:bg-rose-50:hover {
+  background-color: rgba(190, 18, 60, 0.16) !important;
+}
+.dark .bg-rose-100 {
+  background-color: rgba(190, 18, 60, 0.24) !important;
+}
+.dark .border-rose-200 {
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}
+.dark .text-rose-700 {
+  color: #fda4af !important;
+}
+.dark .text-rose-600 {
+  color: #fb7185 !important;
+}
+.dark .text-rose-800 {
+  color: #fecdd3 !important;
+}
+.dark .bg-emerald-50 {
+  background-color: rgba(4, 120, 87, 0.18) !important;
+}
+.dark .bg-emerald-100 {
+  background-color: rgba(4, 120, 87, 0.28) !important;
+}
+.dark .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.3) !important;
+}
+.dark .text-emerald-800,
+.dark .text-emerald-950,
+.dark .text-emerald-700 {
+  color: #a7f3d0 !important;
+}
+.dark .bg-amber-50,
+.dark .bg-amber-100 {
+  background-color: rgba(180, 83, 9, 0.2) !important;
+}
+.dark .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.3) !important;
+}
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-amber-600 {
+  color: #fcd34d !important;
+}
+.dark .bg-sky-50,
+.dark .bg-sky-100,
+.dark .bg-blue-50 {
+  background-color: rgba(3, 105, 161, 0.2) !important;
+}
+.dark .border-sky-200,
+.dark .border-blue-200 {
+  border-color: rgba(56, 189, 248, 0.3) !important;
+}
+.dark .text-sky-700,
+.dark .text-sky-800,
+.dark .text-blue-700,
+.dark .text-blue-800 {
+  color: #bae6fd !important;
+}
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover {
+  background-color: #1a2940 !important;
+}
+.dark .hover\:bg-slate-800:hover,
+.dark .hover\:bg-slate-900:hover {
+  background-color: #1e293b !important;
+}
+.dark .hover\:text-rose-700:hover {
+  color: #fda4af !important;
+}
+.dark .hover\:text-white:hover {
+  color: #ffffff !important;
+}
+
+/* Dark surfaces that are intentionally always dark keep their own styling */
+.dark aside.bg-slate-950,
+.dark aside.bg-slate-950 .bg-slate-900,
+.dark footer {
+  background-color: #0f1c2e;
+}
+.dark footer .text-slate-300,
+.dark aside .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+
+/* Mobile-friendly tables: keep a readable minimum width and allow horizontal scroll */
+.data-table {
+  min-width: 760px;
+}
+
+/* Print-only block is hidden on screen and revealed by the print sheet. */
+.print-only {
+  display: none;
+}
+
+/* Print styles for PDF export (donor search) and Digital Donor Card */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  header,
+  footer,
+  aside,
+  [data-chatbot],
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-area {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+  .print-area * {
+    color: #0f172a !important;
+    background: transparent !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom slim scrollbar for data tables and sidebar */
+.thin-scrollbar::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: var(--border-strong);
 }

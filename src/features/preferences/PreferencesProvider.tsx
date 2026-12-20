@@ -1,61 +1,56 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-export type Language = "en" | "bn";
 export type ThemeMode = "light" | "dark";
 
 interface PreferencesContextValue {
-  lang: Language;
   theme: ThemeMode;
-  toggleLang: () => void;
   toggleTheme: () => void;
-  t: (en: string, bn: string) => string;
+  setTheme: (theme: ThemeMode) => void;
 }
 
 const PreferencesContext = createContext<PreferencesContextValue>({
-  lang: "en",
   theme: "light",
-  toggleLang: () => {},
   toggleTheme: () => {},
-  t: (en) => en,
+  setTheme: () => {},
 });
 
-export function PreferencesProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLang] = useState<Language>("en");
-  const [theme, setTheme] = useState<ThemeMode>("light");
+const THEME_KEY = "hemorelay_theme";
 
+function applyTheme(theme: ThemeMode) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", theme === "dark");
+  root.style.colorScheme = theme;
+}
+
+export function PreferencesProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState<ThemeMode>("light");
+
+  // The inline script in layout.tsx applies the class before paint; this syncs React state to it.
   useEffect(() => {
-    const savedLang = window.localStorage.getItem("pb_lang");
-    if (savedLang === "en" || savedLang === "bn") setLang(savedLang);
-    const savedTheme = window.localStorage.getItem("pb_theme");
-    if (savedTheme === "dark" || savedTheme === "light") {
-      setTheme(savedTheme);
-      document.documentElement.classList.toggle("dark", savedTheme === "dark");
-    }
+    const frame = window.requestAnimationFrame(() => {
+      setThemeState(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  const toggleLang = () => {
-    setLang((prev) => {
-      const next = prev === "en" ? "bn" : "en";
-      window.localStorage.setItem("pb_lang", next);
-      return next;
-    });
-  };
+  const setTheme = useCallback((next: ThemeMode) => {
+    applyTheme(next);
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Storage may be unavailable in private mode; theme still applies for this session.
+    }
+    setThemeState(next);
+  }, []);
 
-  const toggleTheme = () => {
-    setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
-      window.localStorage.setItem("pb_theme", next);
-      document.documentElement.classList.toggle("dark", next === "dark");
-      return next;
-    });
-  };
-
-  const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
+  const toggleTheme = useCallback(() => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  }, [theme, setTheme]);
 
   return (
-    <PreferencesContext.Provider value={{ lang, theme, toggleLang, toggleTheme, t }}>
+    <PreferencesContext.Provider value={{ theme, toggleTheme, setTheme }}>
       {children}
     </PreferencesContext.Provider>
   );

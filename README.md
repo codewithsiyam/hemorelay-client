@@ -1,22 +1,55 @@
 # HEMORELAY Client
 
-**Description:** Blood Donation & Donor Management Web Application (*Connecting Donors. Delivering Hope.*), built with Next.js App Router, TypeScript, Tailwind CSS, Better Auth Client, Recharts, Framer Motion, Sonner, and Lucide React.
+**Name:** HEMORELAY — Blood Donation & Donor Management System
+**Purpose:** Connecting Donors. Delivering Hope. A public website and role-based dashboard for coordinating voluntary blood donations across all 64 districts and 495 upazilas of Bangladesh.
+
+**Live URL:** https://hemorelay.vercel.app
+**API URL:** https://hemorelay-server.vercel.app
+
+## Tech Stack
+
+- Next.js 16 (App Router) + React 19 + TypeScript (strict)
+- Tailwind CSS v4 with design tokens, light/dark themes, and print styles for PDF export
+- Better Auth client (email/password) with short-lived JWT Bearer tokens for business APIs
+- Recharts (admin/volunteer analytics: daily, weekly, monthly trends and blood-group demand)
+- Framer Motion (restrained hero/entrance motion, respects `prefers-reduced-motion`)
+- Leaflet + OpenStreetMap (privacy-first district-level request map)
+- Lucide React icons, Sonner toasts, clsx + tailwind-merge
 
 ## Key Features
-- **Public Website**: Responsive Navbar & Footer (with HEMORELAY logo and current X brand mark), Hero with Join as a Donor, Search Donors, and Request Blood CTAs, live DB-backed stats, pending blood requests with District/Urgency filtering, Contact Us form, and floating AI Blood Donation Chatbot.
-- **Donor Search & Smart Compatibility**: Dependent 64-district / 495-upazila dropdowns (`nuhil/bangladesh-geocode`), empty by default until Search is clicked, compatible blood group matching, geolocation helper, and print-to-PDF export.
-- **Role-Based Sidebar Dashboard**: Dedicated responsive sidebar shell supporting Donor, Volunteer, and Admin workflows, Digital Donor Blood Card (printable PDF), 90-day cooldown tracker, in-app notifications bell, admin users management, volunteer status-only management, audit logs, Recharts analytics, and SSLCOMMERZ funding history.
+
+- **Public website** — responsive navbar and footer with HEMORELAY brand and X mark, hero with Join as a Donor / Search Donors / View Emergency Requests actions, live database-backed stats (never estimated), how-it-works section, recent pending requests, contact form with optional public contact info, and a floating blood donation assistant.
+- **Public pending requests** — `pending` requests only from the public API, with blood group / district / urgency filters, pagination, an accessible district-cluster map, and private details available after sign-in.
+- **Private request details & claim** — full request information, status history, atomic one-click claim modal (read-only donor identity), assigned donor Done/Cancel controls, requester Cancel for pending requests, and share/copy/WhatsApp helpers.
+- **Donor search** — dependent 64-district / 495-upazila selects, results shown only after the form is submitted, compatible blood-group matching, 120-day availability status, browser geolocation resolved to the nearest district, pagination, and print-to-PDF export.
+- **Authentication** — registration matching the PDF fields (name, email, ImageBB avatar upload with preview/URL fallback, 8 blood groups, district, upazila, password + confirm password with strength meter), login with show/hide password and safe same-origin `next` redirects, and guest redirection for signed-in users.
+- **Dashboard shell** — responsive sidebar-based layout (drawer on mobile), role-aware navigation, blocked-account notice, notifications bell, theme toggle, and direct-route/refresh support.
+- **Donor dashboard** — welcome banner, quick actions, maximum 3 recent own requests (hidden when none), 120-day recovery/eligibility tracker, digital donor card, and quick links.
+- **My Donation Requests** — tabs for requests I created and requests I claimed (pledged), status filter, pagination, and status-aware actions (Edit/Delete only while `pending`).
+- **Create / Edit request** — all required fields with validation and future-date enforcement; no status field; edit blocked for non-pending requests.
+- **Admin & volunteer** — overview stat cards and daily/weekly/monthly charts; All Users with search, status filter, pagination, and a three-dot menu (Block/Unblock, Make Donor, Make Volunteer, Make Admin); All Blood Donation Requests with filters, status transitions, and admin-only edit/delete; admin Audit Activity Logs.
+- **Profile** — read-only by default → Edit → Save → read-only, email always locked, avatar upload/URL, availability toggle, and a printable donor card for donors.
+- **Funding** — private funding history with pagination, verified total, Stripe Checkout contribution modal, polling/banners while webhook verification is pending, and clear failure/canceled/unavailable states. Browser redirects never count as payment proof.
+- **Blood donation assistant** — floating chat dialog with all four suggested topics, typing indicator, medical disclaimer, and curated fallback when no AI provider is configured.
 
 ## Environment Variables
-Copy `.env.example` to `.env.local`:
+
+Copy `.env.example` to `.env.local` (or `.env`) and set only public `NEXT_PUBLIC_*` values. **Never place secrets in `NEXT_PUBLIC_*` variables or commit `.env` files.**
+
 ```env
 NEXT_PUBLIC_API_BASE_URL=http://localhost:5000
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-## Local Development & Build
+For the deployed frontend, `NEXT_PUBLIC_API_BASE_URL` points to the deployed API (for example `https://hemorelay-server.vercel.app`) and `NEXT_PUBLIC_SITE_URL` to the frontend URL.
+
+## Local Development & Checks
+
 ```bash
 npm install
 npm run dev
+npm run lint
 npm run build
 ```
+
+`/api/auth/*` is proxied by a Next.js route handler (`src/app/api/auth/[...all]/route.ts`) to the API server so Better Auth cookies stay on the frontend origin across deployments.

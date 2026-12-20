@@ -418,6 +418,12 @@ export default function HomePage() {
               >
                 Sign In
               </Link>
+              <Link
+                href="/donation-guide"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Donation Guide
+              </Link>
             </div>
           </div>
         </div>

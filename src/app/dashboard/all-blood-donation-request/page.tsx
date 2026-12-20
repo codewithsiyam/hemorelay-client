@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Droplet, Eye, Pencil, ShieldCheck, Trash2 } from "lucide-react";
+import { Droplet, Eye, FileDown, Pencil, ShieldCheck, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { apiFetch } from "@/lib/api/client";
+import { datedCsvFilename, downloadCsv, type CsvColumn } from "@/lib/export";
 import type { DonationRequest, PaginationMeta } from "@/types";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -73,6 +74,32 @@ export default function AllBloodDonationRequestsPage() {
   }, [canView, page, statusFilter, reloadKey]);
 
   const refresh = () => setReloadKey((key) => key + 1);
+
+  const handleExportCsv = () => {
+    if (items.length === 0) {
+      toast.info("There are no requests on this page to export.");
+      return;
+    }
+    const columns: CsvColumn<DonationRequest>[] = [
+      { header: "Recipient", value: (r) => r.recipientName },
+      { header: "Hospital", value: (r) => r.hospitalName },
+      { header: "Address", value: (r) => r.addressLine },
+      { header: "District", value: (r) => r.recipientDistrict },
+      { header: "Upazila", value: (r) => r.recipientUpazila },
+      { header: "Blood Group", value: (r) => r.bloodGroup },
+      { header: "Donation Date", value: (r) => r.donationDate },
+      { header: "Donation Time", value: (r) => r.donationTime },
+      { header: "Status", value: (r) => r.status },
+      { header: "Requester", value: (r) => r.requesterName },
+      { header: "Requester Email", value: (r) => r.requesterEmail ?? "" },
+      { header: "Donor Name", value: (r) => r.donorName ?? "" },
+      { header: "Donor Email", value: (r) => r.donorEmail ?? "" },
+      { header: "Message", value: (r) => r.requestMessage },
+      { header: "Created At", value: (r) => new Date(r.createdAt).toISOString() },
+    ];
+    downloadCsv(datedCsvFilename("hemorelay-donation-requests"), columns, items);
+    toast.success(`Exported ${items.length} request${items.length === 1 ? "" : "s"} to CSV`);
+  };
 
   if (!canView) {
     return (
@@ -143,7 +170,7 @@ export default function AllBloodDonationRequestsPage() {
               : "Full management across every blood donation request, including edits and audited deletion."}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="status-filter" className="text-xs font-semibold text-slate-600">
             Status
           </label>
@@ -162,6 +189,16 @@ export default function AllBloodDonationRequestsPage() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={loading || items.length === 0}
+            title="Exports the requests shown on this page"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+            Export CSV
+          </button>
         </div>
       </div>
 

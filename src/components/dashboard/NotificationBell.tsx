@@ -21,7 +21,7 @@ function formatRelativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
-export function NotificationBell() {
+export function NotificationBell({ variant = "sidebar" }: { variant?: "sidebar" | "icon" }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -156,15 +156,30 @@ export function NotificationBell() {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="notification-panel"
-        className="flex w-full items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+        className={
+          variant === "icon"
+            ? "relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
+            : "flex w-full items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+        }
       >
-        <Bell className="h-4 w-4 text-rose-400" aria-hidden="true" />
-        <span>Notifications</span>
-        {unreadCount > 0 && (
-          <span className="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
-        )}
+        <Bell
+          className={variant === "icon" ? "h-4 w-4 text-rose-600" : "h-4 w-4 text-rose-400"}
+          aria-hidden="true"
+        />
+        {variant === "sidebar" && <span>Notifications</span>}
+        {unreadCount > 0 &&
+          (variant === "icon" ? (
+            <span
+              className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold leading-none text-white tabular-nums"
+              aria-hidden="true"
+            >
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          ) : (
+            <span className="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          ))}
       </button>
 
       {open &&

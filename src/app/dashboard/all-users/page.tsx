@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  FileDown,
   MoreVertical,
   Search,
   ShieldCheck,
@@ -16,6 +17,7 @@ import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { apiFetch } from "@/lib/api/client";
+import { datedCsvFilename, downloadCsv, type CsvColumn } from "@/lib/export";
 import type { PaginationMeta, UserProfile, UserRole, UserStatus } from "@/types";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -292,6 +294,29 @@ export default function AllUsersPage() {
 
   const hasFilters = Boolean(statusFilter || searchQuery);
 
+  const handleExportCsv = () => {
+    if (users.length === 0) {
+      toast.info("There are no users on this page to export.");
+      return;
+    }
+    const columns: CsvColumn<UserProfile>[] = [
+      { header: "Name", value: (u) => u.name },
+      { header: "Email", value: (u) => u.email },
+      { header: "Role", value: (u) => u.role },
+      { header: "Status", value: (u) => u.status },
+      { header: "Blood Group", value: (u) => u.bloodGroup },
+      { header: "District", value: (u) => u.district },
+      { header: "Upazila", value: (u) => u.upazila },
+      { header: "Available", value: (u) => (u.isAvailable ? "Yes" : "No") },
+      {
+        header: "Joined",
+        value: (u) => (u.createdAt ? new Date(u.createdAt).toISOString() : ""),
+      },
+    ];
+    downloadCsv(datedCsvFilename("hemorelay-users"), columns, users);
+    toast.success(`Exported ${users.length} user${users.length === 1 ? "" : "s"} to CSV`);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -353,6 +378,16 @@ export default function AllUsersPage() {
             ? "Loading users…"
             : `${pagination?.total ?? users.length} user${(pagination?.total ?? users.length) === 1 ? "" : "s"}`}
         </p>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={loading || users.length === 0}
+          title="Exports the users shown on this page"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+          Export CSV
+        </button>
       </div>
 
       {error ? (

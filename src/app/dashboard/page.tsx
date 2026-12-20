@@ -24,6 +24,7 @@ import {
 } from "recharts";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { EligibilityCooldownCard } from "@/components/dashboard/EligibilityCooldownCard";
+import { DonationHistoryCard } from "@/components/dashboard/DonationHistoryCard";
 import { ErrorState } from "@/components/ui/AsyncState";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -396,6 +397,9 @@ export default function DashboardHomePage() {
           nextEligibleDate={user.nextEligibleDate}
         />
       )}
+
+      {/* Donor completed-donation history */}
+      {user.role === "donor" && <DonationHistoryCard />}
 
       {/* Donor quick links */}
       {user.role === "donor" && (

@@ -255,6 +255,29 @@ body {
     color: #0f172a !important;
     background: transparent !important;
   }
+
+  /* Funding receipt: print only the receipt sheet when it is open. */
+  html:has(.receipt-sheet) body * {
+    visibility: hidden !important;
+  }
+  html:has(.receipt-sheet) .receipt-sheet,
+  html:has(.receipt-sheet) .receipt-sheet * {
+    visibility: visible !important;
+  }
+  html:has(.receipt-sheet) .receipt-sheet {
+    position: fixed !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+  html:has(.receipt-sheet) .receipt-sheet * {
+    color: #0f172a !important;
+    background: transparent !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

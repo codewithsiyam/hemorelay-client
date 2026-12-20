@@ -80,6 +80,11 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link href="/donation-guide" className="text-slate-300 transition hover:text-white">
+                Blood Donation Guide
+              </Link>
+            </li>
+            <li>
               <Link href={fundingHref} className="text-slate-300 transition hover:text-white">
                 Community Funding
               </Link>

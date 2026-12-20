@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BookOpen,
   Droplet,
   HandCoins,
   LayoutDashboard,
@@ -23,6 +24,7 @@ const PUBLIC_LINKS = [
   { href: "/", label: "Home" },
   { href: "/donation-requests", label: "Donation Requests" },
   { href: "/search-donors", label: "Search Donors" },
+  { href: "/donation-guide", label: "Donation Guide" },
 ];
 
 function isActivePath(pathname: string, href: string): boolean {
@@ -272,6 +274,8 @@ export function Navbar() {
                   <Droplet className="h-4 w-4" />
                 ) : link.href === "/search-donors" ? (
                   <Search className="h-4 w-4" />
+                ) : link.href === "/donation-guide" ? (
+                  <BookOpen className="h-4 w-4" />
                 ) : null}
                 {link.label}
               </Link>

@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  Bookmark,
+  BookmarkPlus,
   CheckCircle2,
   Clock,
   Crosshair,
@@ -11,6 +13,7 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import {
   BLOOD_GROUPS,
@@ -40,6 +43,15 @@ interface SearchResponse {
 }
 
 const PAGE_SIZE = 12;
+const SAVED_SEARCHES_KEY = "hemorelay_saved_donor_searches_v1";
+const MAX_SAVED_SEARCHES = 6;
+
+interface SavedSearch {
+  id: string;
+  label: string;
+  filters: SearchFilters;
+  savedAt: string;
+}
 
 const INITIAL_FILTERS: SearchFilters = {
   bloodGroup: "",
@@ -87,8 +99,88 @@ export default function SearchDonorsPage() {
   const [results, setResults] = useState<PublicDonorResult[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
 
   const upazilas = filters.district ? UPAZILAS_BY_DISTRICT[filters.district] || [] : [];
+
+  // Load previously saved filters from this browser only (no personal data stored).
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(SAVED_SEARCHES_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as unknown;
+        if (!Array.isArray(parsed)) return;
+        const valid = parsed.filter((entry): entry is SavedSearch => {
+          if (!entry || typeof entry !== "object") return false;
+          const item = entry as Partial<SavedSearch>;
+          return Boolean(
+            item.id &&
+              typeof item.label === "string" &&
+              item.filters &&
+              typeof item.filters === "object"
+          );
+        });
+        setSavedSearches(valid.slice(0, MAX_SAVED_SEARCHES));
+      } catch {
+        // Ignore corrupted or unavailable local storage
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const persistSavedSearches = (next: SavedSearch[]) => {
+    setSavedSearches(next);
+    try {
+      if (next.length === 0) {
+        window.localStorage.removeItem(SAVED_SEARCHES_KEY);
+      } else {
+        window.localStorage.setItem(SAVED_SEARCHES_KEY, JSON.stringify(next));
+      }
+    } catch {
+      toast.error("Could not save to this browser's storage.");
+    }
+  };
+
+  const hasSearchCriteria = (f: SearchFilters) =>
+    Boolean(f.bloodGroup || f.district || f.upazila || f.availableNow);
+
+  const handleSaveSearch = () => {
+    if (!hasSearchCriteria(filters)) {
+      toast.error("Choose a blood group, district, or upazila before saving this search.");
+      return;
+    }
+    const snapshot: SearchFilters = { ...filters };
+    const label = describeFilters(snapshot);
+    const key = JSON.stringify(snapshot);
+    const existing = savedSearches.find((item) => JSON.stringify(item.filters) === key);
+    if (existing) {
+      toast.info("This search is already saved.");
+      return;
+    }
+    const entry: SavedSearch = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      label,
+      filters: snapshot,
+      savedAt: new Date().toISOString(),
+    };
+    const next = [entry, ...savedSearches].slice(0, MAX_SAVED_SEARCHES);
+    persistSavedSearches(next);
+    toast.success("Search saved in this browser");
+  };
+
+  const handleApplySavedSearch = (saved: SavedSearch) => {
+    const snapshot: SearchFilters = { ...INITIAL_FILTERS, ...saved.filters };
+    setFilters(snapshot);
+    setSearched(true);
+    setSubmittedFilters(snapshot);
+    setPage(1);
+    void runSearch(snapshot, 1);
+  };
+
+  const handleDeleteSavedSearch = (id: string) => {
+    persistSavedSearches(savedSearches.filter((item) => item.id !== id));
+  };
 
   const runSearch = async (activeFilters: SearchFilters, targetPage: number) => {
     setLoading(true);
@@ -323,6 +415,14 @@ export default function SearchDonorsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={handleSaveSearch}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              Save Search
+            </button>
+            <button
+              type="button"
               onClick={handleUseMyLocation}
               disabled={locating}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
@@ -341,6 +441,48 @@ export default function SearchDonorsPage() {
           </div>
         </div>
       </form>
+
+      {savedSearches.length > 0 && (
+        <section
+          aria-label="Saved searches"
+          className="no-print mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600">
+              <Bookmark className="h-3.5 w-3.5 text-rose-700" aria-hidden="true" />
+              Saved Searches ({savedSearches.length}/{MAX_SAVED_SEARCHES})
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Stored only in this browser. Re-run a saved filter set with one click.
+            </p>
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {savedSearches.map((saved) => (
+              <li
+                key={saved.id}
+                className="inline-flex max-w-full items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleApplySavedSearch(saved)}
+                  className="min-w-0 truncate px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-rose-50 hover:text-rose-800"
+                  title={`Run saved search: ${saved.label}`}
+                >
+                  {saved.label}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteSavedSearch(saved.id)}
+                  aria-label={`Remove saved search: ${saved.label}`}
+                  className="border-l border-slate-200 px-2 py-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {!searched ? (
         <div className="no-print mt-8 grid gap-4 sm:grid-cols-3">

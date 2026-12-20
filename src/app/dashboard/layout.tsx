@@ -7,6 +7,7 @@ import {
   Droplet,
   HandCoins,
   Home,
+  Inbox,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -98,6 +99,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       label: "All Blood Requests",
       icon: Droplet,
       roles: ["admin", "volunteer"],
+    },
+    {
+      href: "/dashboard/contact-messages",
+      label: "Contact Messages",
+      icon: Inbox,
+      roles: ["admin"],
     },
     {
       href: "/dashboard/audit-logs",
@@ -253,10 +260,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Menu className="h-4 w-4" aria-hidden="true" />
             Menu
           </button>
-          <span className="truncate text-sm font-bold text-slate-900">
+          <span className="min-w-0 flex-1 truncate text-right text-sm font-bold text-slate-900">
             {user.name}
             <span className="ml-1.5 font-medium capitalize text-slate-500">· {user.role}</span>
           </span>
+          <NotificationBell variant="icon" />
         </div>
 
         <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">

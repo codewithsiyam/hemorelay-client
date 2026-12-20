@@ -19,18 +19,20 @@
 ## Key Features
 
 - **Public website** — responsive navbar and footer with HEMORELAY brand and X mark, hero with Join as a Donor / Search Donors / View Emergency Requests actions, live database-backed stats (never estimated), how-it-works section, recent pending requests, contact form with optional public contact info, and a floating blood donation assistant.
+- **Blood donation guide** — dedicated public `/donation-guide` page covering eligibility basics, the 8 blood-group compatibility table, preparation tips, what happens during donation, aftercare, the 120-day interval, and FAQs with a medical disclaimer.
 - **Public pending requests** — `pending` requests only from the public API, with blood group / district / urgency filters, pagination, an accessible district-cluster map, and private details available after sign-in.
 - **Private request details & claim** — full request information, status history, atomic one-click claim modal (read-only donor identity), assigned donor Done/Cancel controls, requester Cancel for pending requests, and share/copy/WhatsApp helpers.
-- **Donor search** — dependent 64-district / 495-upazila selects, results shown only after the form is submitted, compatible blood-group matching, 120-day availability status, browser geolocation resolved to the nearest district, pagination, and print-to-PDF export.
+- **Donor search** — dependent 64-district / 495-upazila selects, results shown only after the form is submitted, compatible blood-group matching, 120-day availability status, browser geolocation resolved to the nearest district, pagination, print-to-PDF export, and up to 6 saved filter sets stored locally in the browser.
 - **Authentication** — registration matching the PDF fields (name, email, ImageBB avatar upload with preview/URL fallback, 8 blood groups, district, upazila, password + confirm password with strength meter), login with show/hide password and safe same-origin `next` redirects, and guest redirection for signed-in users.
-- **Dashboard shell** — responsive sidebar-based layout (drawer on mobile), role-aware navigation, blocked-account notice, notifications bell, theme toggle, and direct-route/refresh support.
-- **Donor dashboard** — welcome banner, quick actions, maximum 3 recent own requests (hidden when none), 120-day recovery/eligibility tracker, digital donor card, and quick links.
+- **Dashboard shell** — responsive sidebar-based layout (drawer on mobile), role-aware navigation, blocked-account notice, notifications bell in both the sidebar and the mobile top bar, theme toggle, and direct-route/refresh support.
+- **Donor dashboard** — welcome banner, quick actions, maximum 3 recent own requests (hidden when none), 120-day recovery/eligibility tracker, completed-donation history timeline (from the private pledged scope), digital donor card, and quick links.
 - **My Donation Requests** — tabs for requests I created and requests I claimed (pledged), status filter, pagination, and status-aware actions (Edit/Delete only while `pending`).
 - **Create / Edit request** — all required fields with validation and future-date enforcement; no status field; edit blocked for non-pending requests.
-- **Admin & volunteer** — overview stat cards and daily/weekly/monthly charts; All Users with search, status filter, pagination, and a three-dot menu (Block/Unblock, Make Donor, Make Volunteer, Make Admin); All Blood Donation Requests with filters, status transitions, and admin-only edit/delete; admin Audit Activity Logs.
+- **Admin & volunteer** — overview stat cards and daily/weekly/monthly charts; All Users with search, status filter, pagination, CSV export, and a three-dot menu (Block/Unblock, Make Donor, Make Volunteer, Make Admin); All Blood Donation Requests with filters, status transitions, CSV export, and admin-only edit/delete; admin Contact Messages inbox (filter by new/reviewed, mark reviewed/new, reply link); admin Audit Activity Logs.
 - **Profile** — read-only by default → Edit → Save → read-only, email always locked, avatar upload/URL, availability toggle, and a printable donor card for donors.
-- **Funding** — private funding history with pagination, verified total, Stripe Checkout contribution modal, polling/banners while webhook verification is pending, and clear failure/canceled/unavailable states. Browser redirects never count as payment proof.
+- **Funding** — private funding history with pagination, verified total, Stripe Checkout contribution modal, polling/banners while webhook verification is pending, clear failure/canceled/unavailable states, and a printable/PDF receipt for verified payments. Browser redirects never count as payment proof.
 - **Blood donation assistant** — floating chat dialog with all four suggested topics, typing indicator, medical disclaimer, and curated fallback when no AI provider is configured.
+- **SEO & sharing** — per-route metadata for public pages, `robots.txt`, `sitemap.xml`, and a generated Open Graph/Twitter card image.
 
 ## Environment Variables
 

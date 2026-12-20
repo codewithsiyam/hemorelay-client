@@ -6,8 +6,10 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
+  FileText,
   HandCoins,
   Info,
+  Printer,
   RefreshCw,
   ShieldCheck,
   XCircle,
@@ -52,6 +54,7 @@ function FundingPageContent() {
   const [amountBdt, setAmountBdt] = useState("500");
   const [amountError, setAmountError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [receipt, setReceipt] = useState<FundingRecord | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -290,6 +293,7 @@ function FundingPageContent() {
                   <th scope="col" className="px-4 py-3">Date</th>
                   <th scope="col" className="px-4 py-3">Reference</th>
                   <th scope="col" className="px-4 py-3">Status</th>
+                  <th scope="col" className="px-4 py-3 text-right">Receipt</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -353,6 +357,20 @@ function FundingPageContent() {
                         >
                           {f.status === "pending" ? "Pending verification" : f.status}
                         </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {f.status === "paid" ? (
+                          <button
+                            type="button"
+                            onClick={() => setReceipt(f)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                          >
+                            <FileText className="h-3 w-3" aria-hidden="true" />
+                            Receipt
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -461,6 +479,109 @@ function FundingPageContent() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(receipt)}
+        onClose={() => setReceipt(null)}
+        title="Funding Receipt"
+        description="Proof of a contribution verified by the Stripe webhook."
+        size="md"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setReceipt(null)}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+              Print / Save PDF
+            </button>
+          </>
+        }
+      >
+        {receipt && (
+          <article className="receipt-sheet rounded-xl border border-slate-200 bg-white p-6">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div className="flex items-center gap-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/hemorelay-emblem.svg" alt="" className="h-10 w-10" />
+                <div>
+                  <p className="text-base font-extrabold tracking-tight text-slate-900">
+                    HEMO<span className="text-rose-700">RELAY</span>
+                  </p>
+                  <p className="text-[11px] text-slate-500">Community Blood Support Fund</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
+                  Payment verified
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">Official contribution receipt</p>
+              </div>
+            </div>
+
+            <div className="py-5 text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Contribution amount
+              </p>
+              <p className="mt-1 text-3xl font-extrabold tabular-nums text-slate-900">
+                {formatBdt(receipt.amountBdt)}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">Verified via Stripe server-side webhook</p>
+            </div>
+
+            <dl className="grid gap-x-6 gap-y-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-2">
+              <div>
+                <dt className="font-semibold text-slate-500">Contributor</dt>
+                <dd className="mt-0.5 break-words font-semibold text-slate-900">
+                  {receipt.userName}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-500">Status</dt>
+                <dd className="mt-0.5 font-semibold capitalize text-emerald-700">
+                  {receipt.status}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-500">Verified on</dt>
+                <dd className="mt-0.5 text-slate-800">
+                  {new Date(receipt.paidAt || receipt.createdAt).toLocaleString()}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-slate-500">Payment provider</dt>
+                <dd className="mt-0.5 capitalize text-slate-800">{receipt.provider}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="font-semibold text-slate-500">Transaction reference</dt>
+                <dd className="mt-0.5 break-all font-mono text-[11px] text-slate-800">
+                  {receipt.transactionId}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="font-semibold text-slate-500">Receipt number</dt>
+                <dd className="mt-0.5 font-mono text-[11px] text-slate-800">
+                  HR-RCPT-{receipt.id.slice(-10).toUpperCase()}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="mt-5 border-t border-slate-100 pt-3 text-[10px] leading-relaxed text-slate-500">
+              This receipt acknowledges a contribution to HEMORELAY&apos;s community support fund. It
+              is not a tax exemption certificate. Only payments confirmed by Stripe&apos;s
+              signature-verified webhook are marked as paid.
+            </p>
+          </article>
+        )}
       </Modal>
     </div>
   );

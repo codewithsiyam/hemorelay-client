@@ -6,7 +6,7 @@ import type { UserProfile } from "@/types";
 
 export function DonorIdCard({ user }: { user: UserProfile }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-950 via-slate-900 to-rose-950 p-6 text-white shadow-lg">
+    <div className="print-area rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-950 via-slate-900 to-rose-950 p-6 text-white shadow-lg">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           {user.avatar ? (

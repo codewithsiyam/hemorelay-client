@@ -50,7 +50,10 @@ export function EligibilityCooldownCard({
   const now = new Date();
   const diffDays = Math.max(0, Math.ceil((next.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
   const isEligible = diffDays === 0;
-  const elapsedDays = Math.min(TOTAL_COOLDOWN_DAYS, TOTAL_COOLDOWN_DAYS - diffDays);
+  const elapsedDays = Math.max(
+    0,
+    Math.min(TOTAL_COOLDOWN_DAYS, TOTAL_COOLDOWN_DAYS - diffDays)
+  );
   const progressPct = Math.round((elapsedDays / TOTAL_COOLDOWN_DAYS) * 100);
 
   return (

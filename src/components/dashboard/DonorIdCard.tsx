@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
-import { cn } from "@/lib/utils";
+import { cn, todayDhaka } from "@/lib/utils";
 import type { UserProfile } from "@/types";
 
 /**
@@ -111,7 +111,11 @@ export function DonorIdCard({ user }: { user: UserProfile }) {
                   {user.status === "active" ? "Active Donor" : "Blocked"}
                 </span>
                 <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400">
-                  {user.isAvailable ? "Available" : "Unavailable"}
+                  {user.pausedUntil && user.pausedUntil >= todayDhaka()
+                    ? "Paused"
+                    : user.isAvailable
+                      ? "Available"
+                      : "Unavailable"}
                 </span>
               </div>
             </div>

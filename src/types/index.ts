@@ -3,6 +3,7 @@ import type { BloodGroup } from "@/data/bangladesh";
 export type UserRole = "donor" | "volunteer" | "admin";
 export type UserStatus = "active" | "blocked";
 export type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
+export type RequestUrgency = "normal" | "urgent" | "critical";
 export type FundingStatus = "pending" | "paid" | "failed" | "canceled";
 
 export interface UserProfile {
@@ -16,6 +17,8 @@ export interface UserProfile {
   district: string;
   upazila: string;
   isAvailable: boolean;
+  /** Donor-selected pause end date (YYYY-MM-DD). Null/undefined means not paused. */
+  pausedUntil?: string | null;
   lastDonationDate?: string | null;
   nextEligibleDate?: string | null;
   createdAt?: string | null;
@@ -35,6 +38,8 @@ export interface DonationRequest {
   donationDate: string;
   donationTime: string;
   requestMessage: string;
+  urgency?: RequestUrgency;
+  unitsNeeded?: number;
   status: DonationStatus;
   donorId: string | null;
   donorName: string | null;
@@ -90,6 +95,61 @@ export interface NotificationItem {
   title: string;
   message: string;
   readAt: string | null;
+  createdAt: string;
+}
+
+export interface FeedbackItem {
+  id: string;
+  requestId: string;
+  donorId: string;
+  rating: number;
+  message: string;
+  createdAt: string;
+}
+
+export interface BloodDrive {
+  id: string;
+  title: string;
+  district: string;
+  upazila: string;
+  venue: string;
+  address: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  organizer: string;
+  description: string;
+  capacity: number | null;
+  status: "upcoming" | "completed" | "canceled";
+  createdAt: string;
+  updatedAt: string;
+  registeredCount: number;
+  spotsLeft: number | null;
+  registered: boolean;
+}
+
+export interface ImpactStats {
+  completedDonations: number;
+  livesImpacted: number;
+  lastCompletedAt: string | null;
+  lastDonationDate: string | null;
+  nextEligibleDate: string | null;
+  feedbackCount: number;
+  averageRating: number | null;
+}
+
+export interface ReportItem {
+  id: string;
+  reporterId: string;
+  reporterName: string;
+  targetType: "donationRequest" | "user";
+  targetId: string;
+  reason: string;
+  details: string;
+  status: "open" | "resolved" | "dismissed";
+  resolutionNote: string | null;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
   createdAt: string;
 }
 

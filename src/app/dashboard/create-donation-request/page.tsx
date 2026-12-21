@@ -20,7 +20,8 @@ import {
 import { BLOOD_GROUPS, DISTRICTS, UPAZILAS_BY_DISTRICT } from "@/data/bangladesh";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { apiFetch } from "@/lib/api/client";
-import { cn } from "@/lib/utils";
+import { cn, URGENCY_META } from "@/lib/utils";
+import type { RequestUrgency } from "@/types";
 import { toast } from "sonner";
 
 const inputClass =
@@ -49,6 +50,8 @@ export default function CreateDonationRequestPage() {
   const [hospitalName, setHospitalName] = useState("");
   const [addressLine, setAddressLine] = useState("");
   const [bloodGroup, setBloodGroup] = useState("O+");
+  const [urgency, setUrgency] = useState<RequestUrgency>("normal");
+  const [unitsNeeded, setUnitsNeeded] = useState(1);
   const [donationDate, setDonationDate] = useState("");
   const [donationTime, setDonationTime] = useState("10:00");
   const [requestMessage, setRequestMessage] = useState("");
@@ -82,6 +85,16 @@ export default function CreateDonationRequestPage() {
           setBloodGroup(
             (BLOOD_GROUPS as readonly string[]).includes(savedGroup) ? savedGroup : "O+"
           );
+          const savedUrgency = text("urgency");
+          setUrgency(
+            savedUrgency === "urgent" || savedUrgency === "critical" ? savedUrgency : "normal"
+          );
+          const savedUnits = Number(saved.unitsNeeded);
+          setUnitsNeeded(
+            Number.isFinite(savedUnits) && savedUnits >= 1 && savedUnits <= 10
+              ? Math.round(savedUnits)
+              : 1
+          );
           if (/^\d{4}-\d{2}-\d{2}$/.test(text("donationDate"))) {
             setDonationDate(text("donationDate"));
           }
@@ -113,6 +126,8 @@ export default function CreateDonationRequestPage() {
             hospitalName,
             addressLine,
             bloodGroup,
+            urgency,
+            unitsNeeded,
             donationDate,
             donationTime,
             requestMessage,
@@ -134,6 +149,8 @@ export default function CreateDonationRequestPage() {
     hospitalName,
     addressLine,
     bloodGroup,
+    urgency,
+    unitsNeeded,
     donationDate,
     donationTime,
     requestMessage,
@@ -220,6 +237,8 @@ export default function CreateDonationRequestPage() {
           hospitalName,
           addressLine,
           bloodGroup,
+          urgency,
+          unitsNeeded,
           donationDate,
           donationTime,
           requestMessage,
@@ -419,6 +438,60 @@ export default function CreateDonationRequestPage() {
                     </select>
                   </div>
                 </div>
+
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_160px]">
+                  <fieldset>
+                    <legend className="mb-1.5 text-xs font-semibold text-slate-700">
+                      Request Priority
+                    </legend>
+                    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Request priority">
+                      {(Object.keys(URGENCY_META) as RequestUrgency[]).map((level) => {
+                        const meta = URGENCY_META[level];
+                        const active = urgency === level;
+                        return (
+                          <button
+                            key={level}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => setUrgency(level)}
+                            className={cn(
+                              "flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-1",
+                              active
+                                ? "border-rose-600 bg-rose-50 text-rose-800 shadow-sm"
+                                : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+                            )}
+                          >
+                            <span className={cn("h-2 w-2 rounded-full", meta.dotClass)} aria-hidden="true" />
+                            {meta.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                      {URGENCY_META[urgency].description} Priority is shown on the request and helps
+                      compatible donors respond faster.
+                    </p>
+                  </fieldset>
+                  <div>
+                    <label htmlFor="units-needed" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                      Units Needed
+                    </label>
+                    <select
+                      id="units-needed"
+                      value={unitsNeeded}
+                      onChange={(e) => setUnitsNeeded(Number(e.target.value))}
+                      className={inputClass}
+                    >
+                      {Array.from({ length: 10 }, (_, index) => index + 1).map((count) => (
+                        <option key={count} value={count}>
+                          {count} {count === 1 ? "unit (bag)" : "units (bags)"}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1.5 text-[11px] text-slate-500">Usually 1 bag per donation.</p>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -581,8 +654,13 @@ export default function CreateDonationRequestPage() {
                     <div>
                       <dt className="text-slate-500">Patient</dt>
                       <dd className="font-semibold text-slate-900">
-                        {recipientName.trim() || "—"} · {bloodGroup}
+                        {recipientName.trim() || "—"} · {bloodGroup} · {unitsNeeded} unit
+                        {unitsNeeded > 1 ? "s" : ""}
                       </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Priority</dt>
+                      <dd className="font-semibold text-slate-900">{URGENCY_META[urgency].label}</dd>
                     </div>
                     <div>
                       <dt className="text-slate-500">Hospital</dt>

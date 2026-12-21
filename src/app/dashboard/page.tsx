@@ -17,6 +17,7 @@ import dynamic from "next/dynamic";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { EligibilityCooldownCard } from "@/components/dashboard/EligibilityCooldownCard";
 import { DonationHistoryCard } from "@/components/dashboard/DonationHistoryCard";
+import { MilestoneCertificate } from "@/components/dashboard/MilestoneCertificate";
 import { ErrorState } from "@/components/ui/AsyncState";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -44,6 +45,27 @@ const DonationTrendsPanel = dynamic(
           </div>
           <div className="skeleton-shimmer mt-6 h-72 w-full rounded-xl bg-slate-100" />
         </div>
+      </div>
+    ),
+  }
+);
+
+const ResponseAnalyticsPanel = dynamic(
+  () => import("@/components/dashboard/ResponseAnalyticsPanel").then((mod) => mod.ResponseAnalyticsPanel),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        aria-hidden="true"
+      >
+        <div className="h-5 w-44 animate-pulse rounded bg-slate-100" />
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+          ))}
+        </div>
+        <div className="mt-4 h-64 animate-pulse rounded-2xl bg-slate-100" />
       </div>
     ),
   }
@@ -315,6 +337,9 @@ export default function DashboardHomePage() {
             trendsLoading={trendsLoading}
             bloodGroupDemand={summary?.bloodGroupDemand}
           />
+
+          {/* Response analytics (lazy-loaded, real DB data) */}
+          <ResponseAnalyticsPanel />
         </>
       )}
 
@@ -325,6 +350,9 @@ export default function DashboardHomePage() {
           nextEligibleDate={user.nextEligibleDate}
         />
       )}
+
+      {/* Donor milestone badges + printable Life Saver Certificate */}
+      {user.role === "donor" && <MilestoneCertificate />}
 
       {/* Donor completed-donation history */}
       {user.role === "donor" && <DonationHistoryCard />}

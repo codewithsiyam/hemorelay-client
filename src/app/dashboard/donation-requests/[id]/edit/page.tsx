@@ -9,7 +9,8 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { ErrorState } from "@/components/ui/AsyncState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { apiFetch } from "@/lib/api/client";
-import type { DonationRequest } from "@/types";
+import { URGENCY_META } from "@/lib/utils";
+import type { DonationRequest, RequestUrgency } from "@/types";
 import { toast } from "sonner";
 
 const inputClass =
@@ -32,6 +33,8 @@ export default function EditDonationRequestPage() {
     hospitalName: "",
     addressLine: "",
     bloodGroup: "O+",
+    urgency: "normal" as RequestUrgency,
+    unitsNeeded: 1,
     donationDate: "",
     donationTime: "10:00",
     requestMessage: "",
@@ -54,6 +57,8 @@ export default function EditDonationRequestPage() {
           hospitalName: data.hospitalName,
           addressLine: data.addressLine,
           bloodGroup: data.bloodGroup,
+          urgency: data.urgency === "urgent" || data.urgency === "critical" ? data.urgency : "normal",
+          unitsNeeded: data.unitsNeeded && data.unitsNeeded >= 1 ? data.unitsNeeded : 1,
           donationDate: data.donationDate,
           donationTime: data.donationTime,
           requestMessage: data.requestMessage,
@@ -308,6 +313,46 @@ export default function EditDonationRequestPage() {
                 onChange={(e) => setForm((f) => ({ ...f, addressLine: e.target.value }))}
                 className={inputClass}
               />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-priority" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Request Priority
+              </label>
+              <select
+                id="edit-priority"
+                value={form.urgency}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, urgency: e.target.value as RequestUrgency }))
+                }
+                className={inputClass}
+              >
+                {(Object.keys(URGENCY_META) as RequestUrgency[]).map((level) => (
+                  <option key={level} value={level}>
+                    {URGENCY_META[level].label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] text-slate-500">{URGENCY_META[form.urgency].description}</p>
+            </div>
+            <div>
+              <label htmlFor="edit-units" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Units Needed
+              </label>
+              <select
+                id="edit-units"
+                value={form.unitsNeeded}
+                onChange={(e) => setForm((f) => ({ ...f, unitsNeeded: Number(e.target.value) }))}
+                className={inputClass}
+              >
+                {Array.from({ length: 10 }, (_, index) => index + 1).map((count) => (
+                  <option key={count} value={count}>
+                    {count} {count === 1 ? "unit (bag)" : "units (bags)"}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

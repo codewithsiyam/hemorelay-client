@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
+  CalendarHeart,
   Droplet,
   HandCoins,
   LayoutDashboard,
@@ -28,6 +29,7 @@ const PUBLIC_LINKS = [
   { href: "/donation-requests", label: "Donation Requests" },
   { href: "/search-donors", label: "Search Donors" },
   { href: "/donation-guide", label: "Donation Guide" },
+  { href: "/blood-drives", label: "Blood Drives" },
 ];
 
 function isActivePath(pathname: string, href: string): boolean {
@@ -293,6 +295,8 @@ export function Navbar() {
                   <Search className="h-4 w-4" />
                 ) : link.href === "/donation-guide" ? (
                   <BookOpen className="h-4 w-4" />
+                ) : link.href === "/blood-drives" ? (
+                  <CalendarHeart className="h-4 w-4" />
                 ) : null}
                 {link.label}
               </Link>

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { CompatibilityWidget } from "@/components/donations/CompatibilityWidget";
 import { DonationPipeline } from "@/components/donations/DonationPipeline";
+import { EligibilityCalculator } from "@/components/donations/EligibilityCalculator";
 
 export const metadata: Metadata = {
   title: "Blood Donation Guide — Eligibility, Compatibility & Aftercare",
@@ -191,6 +192,11 @@ export default function DonationGuidePage() {
             based on your health history, medicines, travel, and test results on the day.
           </p>
         </div>
+
+        {/* Interactive eligibility calculator */}
+        <section className="mt-8" aria-label="Blood donation eligibility calculator">
+          <EligibilityCalculator />
+        </section>
 
         {/* Eligibility */}
         <section className="mt-10" aria-labelledby="eligibility-heading">

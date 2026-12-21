@@ -7,7 +7,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { DonorIdCard } from "@/components/dashboard/DonorIdCard";
 import { apiFetch } from "@/lib/api/client";
 import { uploadAvatarFile, validateAvatarFile } from "@/lib/api/upload-avatar";
-import { cn } from "@/lib/utils";
+import { addDaysToDateString, cn, todayDhaka } from "@/lib/utils";
 import type { BloodGroup } from "@/data/bangladesh";
 import { toast } from "sonner";
 
@@ -18,6 +18,7 @@ interface ProfileForm {
   district: string;
   upazila: string;
   isAvailable: boolean;
+  pausedUntil: string;
 }
 
 function formFromUser(user: {
@@ -27,6 +28,7 @@ function formFromUser(user: {
   district: string;
   upazila: string;
   isAvailable: boolean;
+  pausedUntil?: string | null;
 }): ProfileForm {
   return {
     name: user.name,
@@ -35,6 +37,7 @@ function formFromUser(user: {
     district: user.district,
     upazila: user.upazila,
     isAvailable: user.isAvailable,
+    pausedUntil: user.pausedUntil || "",
   };
 }
 
@@ -110,6 +113,7 @@ export default function ProfilePage() {
         district: activeForm.district,
         upazila: activeForm.upazila,
         isAvailable: activeForm.isAvailable,
+        pausedUntil: activeForm.pausedUntil || null,
       };
       await apiFetch("/api/users/me", {
         method: "PATCH",
@@ -386,6 +390,89 @@ export default function ProfilePage() {
               </span>
             </span>
           </label>
+
+          {isDonor && (() => {
+            const today = todayDhaka();
+            const pausedNow = Boolean(activeForm.pausedUntil && activeForm.pausedUntil >= today);
+            return (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      Temporary pause (vacation mode)
+                    </p>
+                    <p className="mt-0.5 max-w-lg text-xs leading-relaxed text-slate-500">
+                      Going away or unable to donate for a while? Paused donors are hidden from
+                      public donor search until the pause date passes. Your account stays active and
+                      you can resume at any time.
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset",
+                      pausedNow
+                        ? "bg-amber-50 text-amber-800 ring-amber-600/30"
+                        : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
+                    )}
+                  >
+                    {pausedNow ? `Paused until ${activeForm.pausedUntil}` : "Not paused"}
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-end gap-3">
+                  <div>
+                    <label
+                      htmlFor="profile-paused-until"
+                      className="mb-1.5 block text-xs font-semibold text-slate-700"
+                    >
+                      Pause until
+                    </label>
+                    <input
+                      id="profile-paused-until"
+                      type="date"
+                      disabled={!editing}
+                      min={today}
+                      value={activeForm.pausedUntil}
+                      onChange={(e) => updateField("pausedUntil", e.target.value)}
+                      className={cn(editing ? editInput : readOnlyInput, "w-44")}
+                    />
+                  </div>
+                  {editing && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateField("pausedUntil", addDaysToDateString(today, 7))}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                      >
+                        Pause 7 days
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateField("pausedUntil", addDaysToDateString(today, 30))}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                      >
+                        Pause 30 days
+                      </button>
+                      {activeForm.pausedUntil && (
+                        <button
+                          type="button"
+                          onClick={() => updateField("pausedUntil", "")}
+                          className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                        >
+                          Resume now
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {editing && (
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    Pause changes take effect after you press Save Changes.
+                  </p>
+                )}
+              </div>
+            );
+          })()}
 
           {editing && (
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-5">

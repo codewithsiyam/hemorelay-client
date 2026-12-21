@@ -32,6 +32,7 @@ interface SessionUserShape {
   district?: string;
   upazila?: string;
   isAvailable?: boolean;
+  pausedUntil?: string | null;
   lastDonationDate?: string | null;
   createdAt?: string | null;
 }
@@ -48,6 +49,7 @@ function buildFallbackProfile(raw: SessionUserShape): UserProfile {
     district: raw.district || "Dhaka",
     upazila: raw.upazila || "Savar",
     isAvailable: raw.isAvailable ?? true,
+    pausedUntil: raw.pausedUntil ?? null,
     lastDonationDate: raw.lastDonationDate ?? null,
     nextEligibleDate: null,
     createdAt: raw.createdAt ?? null,

@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  CalendarHeart,
+  Flag,
   Droplet,
   HandCoins,
   Home,
@@ -100,6 +102,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       href: "/dashboard/contact-messages",
       label: "Contact Messages",
       icon: Inbox,
+      roles: ["admin"],
+    },
+    {
+      href: "/dashboard/reports",
+      label: "Reports & Moderation",
+      icon: Flag,
+      roles: ["admin"],
+    },
+    {
+      href: "/dashboard/blood-drives",
+      label: "Blood Drives",
+      icon: CalendarHeart,
       roles: ["admin"],
     },
     {

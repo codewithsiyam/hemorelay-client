@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Droplet, Search } from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
 
 export default function NotFound() {
   return (
@@ -7,12 +8,8 @@ export default function NotFound() {
       id="main-content"
       className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-16 text-center"
     >
-      <Link href="/" className="inline-flex items-center gap-2.5" aria-label="HEMORELAY home">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/hemorelay-emblem.svg" alt="" className="h-11 w-11" />
-        <span className="text-xl font-extrabold tracking-tight text-slate-900">
-          HEMO<span className="text-rose-700">RELAY</span>
-        </span>
+      <Link href="/" className="inline-flex" aria-label="HEMORELAY home">
+        <Logo variant="horizontal" priority className="h-10 w-auto" />
       </Link>
 
       <p className="mt-10 text-7xl font-black tracking-tight text-rose-700 sm:text-8xl">404</p>

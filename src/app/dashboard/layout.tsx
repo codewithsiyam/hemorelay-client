@@ -19,6 +19,10 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { BrandLoader } from "@/components/brand/BrandLoader";
+import { Logo } from "@/components/brand/Logo";
+import { CommandTrigger } from "@/components/command/CommandPalette";
+import { PageTransition } from "@/components/motion/PageTransition";
 import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -52,15 +56,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [pathname]);
 
   if (loading || !user) {
-    return (
-      <div
-        className="flex min-h-screen items-center justify-center bg-slate-50"
-        role="status"
-        aria-label="Checking your session"
-      >
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-rose-700 border-t-transparent" />
-      </div>
-    );
+    return <BrandLoader label="Checking your session" />;
   }
 
   const navItems = [
@@ -153,10 +149,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
           <Link href="/" className="flex items-center gap-2.5" aria-label="HEMORELAY home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/hemorelay-emblem.svg" alt="" className="h-8 w-8" />
-            <span className="text-base font-extrabold tracking-tight text-white">
-              HEMO<span className="text-[#fb7185]">RELAY</span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm">
+              <Logo variant="emblem" decorative className="h-full w-auto" />
+            </span>
+            <span className="flex flex-col">
+              <span className="text-base font-extrabold leading-none tracking-tight text-white">
+                HEMO<span className="text-rose-400">RELAY</span>
+              </span>
+              <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                Blood Donation Network
+              </span>
             </span>
           </Link>
           <button
@@ -198,9 +200,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           )}
         </div>
 
-        {/* Notification Bell */}
-        <div className="border-b border-slate-800 px-3 py-3">
+        {/* Notification Bell + command palette trigger */}
+        <div className="space-y-2 border-b border-slate-800 px-3 py-3">
           <NotificationBell />
+          <CommandTrigger className="w-full justify-center border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-white" />
         </div>
 
         {/* Navigation Links */}
@@ -249,26 +252,36 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Sidebar Toggle Bar */}
         <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open dashboard navigation"
-            aria-expanded={sidebarOpen}
-            aria-controls="dashboard-sidebar"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700"
-          >
-            <Menu className="h-4 w-4" aria-hidden="true" />
-            Menu
-          </button>
+          <div className="flex min-w-0 items-center gap-2">
+            <Link
+              href="/dashboard"
+              aria-label="HEMORELAY dashboard home"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1"
+            >
+              <Logo variant="emblem" decorative className="h-full w-auto" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open dashboard navigation"
+              aria-expanded={sidebarOpen}
+              aria-controls="dashboard-sidebar"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+            >
+              <Menu className="h-4 w-4" aria-hidden="true" />
+              Menu
+            </button>
+          </div>
           <span className="min-w-0 flex-1 truncate text-right text-sm font-bold text-slate-900">
             {user.name}
             <span className="ml-1.5 font-medium capitalize text-slate-500">· {user.role}</span>
           </span>
           <NotificationBell variant="icon" />
+          <CommandTrigger compact className="sm:hidden" />
         </div>
 
         <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
     </div>

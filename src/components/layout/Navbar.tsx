@@ -15,8 +15,11 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { usePreferences } from "@/features/preferences/PreferencesProvider";
+import { Logo } from "@/components/brand/Logo";
+import { CommandTrigger } from "@/components/command/CommandPalette";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -35,6 +38,7 @@ function isActivePath(pathname: string, href: string): boolean {
 export function Navbar() {
   const { user, loading, logout } = useAuth();
   const { theme, toggleTheme } = usePreferences();
+  const reduceMotion = useReducedMotion();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -79,9 +83,19 @@ export function Navbar() {
 
   const navLinkClass = (href: string) =>
     cn(
-      "whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-rose-700",
-      isActivePath(pathname, href) ? "bg-rose-50 font-semibold text-rose-700" : "text-slate-700"
+      "relative whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors hover:bg-slate-100 hover:text-rose-700",
+      isActivePath(pathname, href) ? "font-semibold text-rose-700" : "text-slate-700"
     );
+
+  const activeUnderline = (href: string) =>
+    isActivePath(pathname, href) ? (
+      <m.span
+        layoutId="nav-active-underline"
+        className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-rose-600"
+        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
+        aria-hidden="true"
+      />
+    ) : null;
 
   const mobileLinkClass = (href: string) =>
     cn(
@@ -97,17 +111,8 @@ export function Navbar() {
     <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="HEMORELAY home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/hemorelay-emblem.svg" alt="" className="h-9 w-9 shrink-0" />
-          <span className="leading-tight">
-            <span className="block whitespace-nowrap text-base font-extrabold tracking-tight text-slate-900">
-              HEMO<span className="text-rose-700">RELAY</span>
-            </span>
-            <span className="hidden whitespace-nowrap text-[11px] font-medium text-slate-500 xl:block">
-              Connecting Donors. Delivering Hope.
-            </span>
-          </span>
+        <Link href="/" className="flex shrink-0 items-center" aria-label="HEMORELAY home">
+          <Logo variant="horizontal" priority className="h-9 w-auto sm:h-10" />
         </Link>
 
         {/* Desktop nav: only from lg so links never wrap at 768–1024px */}
@@ -120,6 +125,7 @@ export function Navbar() {
               className={navLinkClass(link.href)}
             >
               {link.label}
+              {activeUnderline(link.href)}
             </Link>
           ))}
           {user && (
@@ -129,12 +135,14 @@ export function Navbar() {
               className={navLinkClass("/dashboard/funding")}
             >
               Funding
+              {activeUnderline("/dashboard/funding")}
             </Link>
           )}
         </nav>
 
         {/* Right actions */}
         <div className="hidden items-center gap-2 lg:flex">
+          <CommandTrigger />
           <button
             type="button"
             onClick={toggleTheme}
@@ -234,6 +242,7 @@ export function Navbar() {
 
         {/* Mobile / tablet controls */}
         <div className="flex items-center gap-1.5 lg:hidden">
+          <CommandTrigger compact />
           <button
             type="button"
             onClick={toggleTheme}
@@ -256,11 +265,19 @@ export function Navbar() {
       </div>
 
       {/* Mobile drawer */}
-      {mobileOpen && (
-        <div
-          id="mobile-nav"
-          className="border-t border-slate-200 bg-white px-4 pb-5 pt-3 shadow-lg lg:hidden"
-        >
+      <AnimatePresence>
+        {mobileOpen && (
+          <m.div
+            id="mobile-nav"
+            initial={reduceMotion ? false : { opacity: 0, y: -14, scaleY: 0.96 }}
+            animate={{ opacity: 1, y: 0, scaleY: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scaleY: 0.97 }}
+            transition={
+              reduceMotion ? { duration: 0.01 } : { type: "spring", stiffness: 380, damping: 30, mass: 0.7 }
+            }
+            style={{ transformOrigin: "top center" }}
+            className="border-t border-slate-200 bg-white px-4 pb-5 pt-3 shadow-lg lg:hidden"
+          >
           <nav aria-label="Mobile" className="flex flex-col gap-1">
             {PUBLIC_LINKS.map((link) => (
               <Link
@@ -344,8 +361,9 @@ export function Navbar() {
               </Link>
             </div>
           )}
-        </div>
-      )}
+          </m.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

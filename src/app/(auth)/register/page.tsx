@@ -8,6 +8,8 @@ import { BLOOD_GROUPS, DISTRICTS, UPAZILAS_BY_DISTRICT } from "@/data/bangladesh
 import { authClient } from "@/lib/auth/auth-client";
 import { uploadAvatarFile, validateAvatarFile } from "@/lib/api/upload-avatar";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { BrandLoader } from "@/components/brand/BrandLoader";
+import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -178,14 +180,10 @@ function RegisterForm() {
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-4 py-10 sm:py-14">
       <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
         <div className="mb-7 text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5" aria-label="HEMORELAY home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/hemorelay-emblem.svg" alt="" className="h-10 w-10" />
-            <span className="text-xl font-extrabold tracking-tight text-slate-900">
-              HEMO<span className="text-rose-700">RELAY</span>
-            </span>
+          <Link href="/" className="inline-flex" aria-label="HEMORELAY home">
+            <Logo variant="full" priority className="mx-auto h-auto w-[180px]" />
           </Link>
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-slate-900">
             Join as a Blood Donor
           </h1>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
@@ -529,15 +527,7 @@ function RegisterForm() {
 export default function RegisterPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex min-h-[60vh] items-center justify-center bg-slate-50">
-          <div
-            className="h-8 w-8 animate-spin rounded-full border-4 border-rose-700 border-t-transparent"
-            role="status"
-            aria-label="Loading registration form"
-          />
-        </div>
-      }
+      fallback={<BrandLoader label="Loading registration form" heightClassName="min-h-[60vh]" />}
     >
       <RegisterForm />
     </Suspense>

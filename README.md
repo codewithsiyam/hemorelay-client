@@ -11,10 +11,28 @@
 - Next.js 16 (App Router) + React 19 + TypeScript (strict)
 - Tailwind CSS v4 with design tokens, light/dark themes, and print styles for PDF export
 - Better Auth client (email/password) with short-lived JWT Bearer tokens for business APIs
-- Recharts (admin/volunteer analytics: daily, weekly, monthly trends and blood-group demand)
-- Framer Motion (restrained hero/entrance motion, respects `prefers-reduced-motion`)
-- Leaflet + OpenStreetMap (privacy-first district-level request map)
+- Recharts (admin/volunteer analytics, loaded lazily via `next/dynamic`)
+- Framer Motion via `LazyMotion` + `m` (restrained reveal, count-up, 3D tilt, page transitions; respects `prefers-reduced-motion`)
+- Leaflet + OpenStreetMap (privacy-first district-level request map, loaded lazily — pending markers pulse with a hover preview)
 - Lucide React icons, Sonner toasts, clsx + tailwind-merge
+
+## Brand identity
+
+Official palette: **Medical Red `#D7193F`**, **Deep Navy `#172B4D`**, **White `#FFFFFF`** (Tailwind's `rose-*` and `slate-*` ramps are re-pointed at these hues in `src/app/globals.css`; Manrope body + Montserrat headings).
+
+All approved logo files are vector-first and live in `public/images/brand/`:
+
+| File | Use |
+| --- | --- |
+| `hemorelay-primary.svg` | Full stacked logo (emblem + wordmark + subtitle + tagline) |
+| `hemorelay-horizontal.svg` | Compact horizontal lockup for tight bars/cards |
+| `hemorelay-icon.svg` | Emblem only — sidebar, mobile bar, loader, avatar-sized spots |
+| `hemorelay-monochrome.svg` | Single-colour variant using `currentColor` |
+| `favicon.svg` | Rounded white tile favicon (referenced in metadata) |
+| `hemorelay-logo.png` | Hi-res transparent PNG (Open Graph card, external sharing) |
+| `icons/` | PWA/favicon PNG set (`icon-192`, `icon-512`, `icon-512-maskable`, `apple-touch-icon`, 16/32 favicons, `.ico`) |
+
+The React wrapper is `src/components/brand/Logo.tsx` (`variant="full" | "horizontal" | "emblem"`), and `src/app/favicon.ico` carries the same emblem.
 
 ## Key Features
 
@@ -32,7 +50,9 @@
 - **Profile** — read-only by default → Edit → Save → read-only, email always locked, avatar upload/URL, availability toggle, and a printable donor card for donors.
 - **Funding** — private funding history with pagination, verified total, Stripe Checkout contribution modal, polling/banners while webhook verification is pending, clear failure/canceled/unavailable states, and a printable/PDF receipt for verified payments. Browser redirects never count as payment proof.
 - **Blood donation assistant** — floating chat dialog with all four suggested topics, typing indicator, medical disclaimer, and curated fallback when no AI provider is configured.
-- **SEO & sharing** — per-route metadata for public pages, `robots.txt`, `sitemap.xml`, and a generated Open Graph/Twitter card image.
+- **SEO & sharing** — per-route metadata for public pages, `robots.txt`, `sitemap.xml`, and a generated Open Graph/Twitter card image embedding the official logo.
+- **Experience & interaction polish** — 3D parallax droplet hero with live stats count-up, scroll reveals, 3D tilt cards, heart-beat brand loader with layout-matching skeletons, mobile quick bottom bar, mobile card view for all data tables, command palette (`Ctrl/Cmd + K`), URL-synced donor search (shareable links reproduce results), 3-step Create Request wizard with live summary and browser-local draft autosave, optimistic Done/Cancel/claim updates with rollback + toast on failure, flippable 3D Digital Donor Card, interactive blood-group compatibility widget and animated donation pipeline on the Donation Guide and request details, and an animated "Verified" stamp on funding receipts (hidden when printing).
+- **Chatbot** — lazy-loaded via `next/dynamic` so it stays out of the initial page bundle.
 
 ## Environment Variables
 

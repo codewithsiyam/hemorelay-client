@@ -1,14 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
+import { Manrope, Montserrat } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import { PreferencesProvider } from "@/features/preferences/PreferencesProvider";
-import { ChatbotWidget } from "@/components/chatbot/ChatbotWidget";
+import { MotionProvider } from "@/components/motion/MotionProvider";
+import { LazyChatbot } from "@/components/chatbot/LazyChatbot";
+import { CommandPalette } from "@/components/command/CommandPalette";
 import "./globals.css";
 
 const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-manrope",
+  display: "swap",
+});
+
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  variable: "--font-montserrat",
   display: "swap",
 });
 
@@ -26,10 +34,19 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/images/brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/images/brand/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/images/brand/icons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
     ],
-    apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: ["/favicon.ico"],
+    apple: [
+      {
+        url: "/images/brand/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
   openGraph: {
     type: "website",
@@ -48,8 +65,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f8fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#070d19" },
+    { media: "(prefers-color-scheme: light)", color: "#172B4D" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A1424" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -63,7 +80,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={manrope.variable} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${manrope.variable} ${montserrat.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
@@ -76,9 +97,12 @@ export default function RootLayout({
         </a>
         <PreferencesProvider>
           <AuthProvider>
-            {children}
-            <ChatbotWidget />
-            <Toaster position="top-right" richColors closeButton />
+            <MotionProvider>
+              {children}
+              <LazyChatbot />
+              <CommandPalette />
+              <Toaster position="top-right" richColors closeButton />
+            </MotionProvider>
           </AuthProvider>
         </PreferencesProvider>
       </body>

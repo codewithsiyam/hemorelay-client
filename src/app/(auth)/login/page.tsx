@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import { authClient } from "@/lib/auth/auth-client";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { BrandLoader } from "@/components/brand/BrandLoader";
+import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -87,17 +89,17 @@ function LoginForm() {
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-4 py-10 sm:py-14">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:grid-cols-2">
         {/* Brand panel */}
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-rose-700 via-rose-800 to-[#4c0519] p-8 text-white md:flex">
+        <div className="relative hidden flex-col justify-between overflow-hidden bg-[#172B4D] p-8 text-white md:flex">
           <div
-            className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-rose-400/20 blur-3xl"
+            className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#D7193F]/25 blur-3xl"
             aria-hidden="true"
           />
-          <Link href="/" className="relative inline-flex items-center gap-2.5" aria-label="HEMORELAY home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/hemorelay-emblem.svg" alt="" className="h-10 w-10" />
-            <span className="text-xl font-extrabold tracking-tight">
-              HEMO<span className="text-rose-200">RELAY</span>
-            </span>
+          <Link
+            href="/"
+            className="relative inline-block w-fit rounded-2xl bg-white p-4 shadow-sm"
+            aria-label="HEMORELAY home"
+          >
+            <Logo variant="full" priority className="h-auto w-[210px]" />
           </Link>
           <div className="relative">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-rose-200">
@@ -127,12 +129,12 @@ function LoginForm() {
             Back to home
           </Link>
           <div className="mt-4 md:mt-0">
-            <Link href="/" className="inline-flex items-center gap-2 md:hidden" aria-label="HEMORELAY home">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/hemorelay-emblem.svg" alt="" className="h-9 w-9" />
-              <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                HEMO<span className="text-rose-700">RELAY</span>
-              </span>
+            <Link
+              href="/"
+              className="inline-flex w-fit md:hidden"
+              aria-label="HEMORELAY home"
+            >
+              <Logo variant="horizontal" priority className="h-9 w-auto" />
             </Link>
             <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-slate-900 md:mt-0">
               Sign in to your account
@@ -276,15 +278,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex min-h-[60vh] items-center justify-center bg-slate-50">
-          <div
-            className="h-8 w-8 animate-spin rounded-full border-4 border-rose-700 border-t-transparent"
-            role="status"
-            aria-label="Loading sign in"
-          />
-        </div>
-      }
+      fallback={<BrandLoader label="Loading sign in" heightClassName="min-h-[60vh]" />}
     >
       <LoginForm />
     </Suspense>

@@ -9,7 +9,7 @@ export default function NotFound() {
       className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-16 text-center"
     >
       <Link href="/" className="inline-flex" aria-label="HEMORELAY home">
-        <Logo variant="horizontal" priority className="h-10 w-auto" />
+        <Logo variant="horizontal" priority className="brand-logo-plate h-10 w-auto" />
       </Link>
 
       <p className="mt-10 text-7xl font-black tracking-tight text-rose-700 sm:text-8xl">404</p>

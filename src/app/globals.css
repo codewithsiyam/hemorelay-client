@@ -673,6 +673,20 @@ h4,
   color: #cbd5e1 !important;
 }
 
+/* The official full-colour logo (red + navy + white) must never sit directly on
+   a dark surface: navy letters would disappear. `.brand-plate` pins an existing
+   white card to white, and `.brand-logo-plate` adds a white tile in dark mode. */
+.brand-plate {
+  background-color: #ffffff !important;
+  color-scheme: light;
+}
+.dark .brand-logo-plate {
+  background-color: #ffffff !important;
+  border-radius: 0.75rem;
+  padding: 0.375rem;
+  box-sizing: content-box;
+}
+
 /* ---------------------------------------------------------------------------
    Responsive data tables
    .data-table keeps a readable minimum width with horizontal scroll;

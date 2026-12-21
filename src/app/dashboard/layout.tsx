@@ -149,7 +149,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
           <Link href="/" className="flex items-center gap-2.5" aria-label="HEMORELAY home">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm">
+            <span className="brand-plate flex h-10 w-10 shrink-0 items-center justify-center rounded-xl p-1.5 shadow-sm">
               <Logo variant="emblem" decorative className="h-full w-auto" />
             </span>
             <span className="flex flex-col">
@@ -256,7 +256,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Link
               href="/dashboard"
               aria-label="HEMORELAY dashboard home"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1"
+              className="brand-plate flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 p-1"
             >
               <Logo variant="emblem" decorative className="h-full w-auto" />
             </Link>

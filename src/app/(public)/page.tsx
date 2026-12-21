@@ -219,7 +219,7 @@ export default function HomePage() {
             className="space-y-7"
           >
             {/* Official full logo lockup */}
-            <div className="inline-flex items-center rounded-2xl bg-white px-4 py-3 shadow-xl shadow-slate-950/30 ring-1 ring-white/25">
+            <div className="brand-plate inline-flex items-center rounded-2xl px-4 py-3 shadow-xl shadow-slate-950/30 ring-1 ring-white/25">
               <Logo variant="full" priority className="h-auto w-[188px] sm:w-[218px]" />
             </div>
 

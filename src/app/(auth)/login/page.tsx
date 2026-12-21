@@ -96,7 +96,7 @@ function LoginForm() {
           />
           <Link
             href="/"
-            className="relative inline-block w-fit rounded-2xl bg-white p-4 shadow-sm"
+            className="brand-plate relative inline-block w-fit rounded-2xl p-4 shadow-sm"
             aria-label="HEMORELAY home"
           >
             <Logo variant="full" priority className="h-auto w-[210px]" />
@@ -134,7 +134,7 @@ function LoginForm() {
               className="inline-flex w-fit md:hidden"
               aria-label="HEMORELAY home"
             >
-              <Logo variant="horizontal" priority className="h-9 w-auto" />
+              <Logo variant="horizontal" priority className="brand-logo-plate h-9 w-auto" />
             </Link>
             <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-slate-900 md:mt-0">
               Sign in to your account

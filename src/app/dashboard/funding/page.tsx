@@ -514,7 +514,7 @@ function FundingPageContent() {
           <article className="receipt-sheet rounded-xl border border-slate-200 bg-white p-6">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
               <div className="flex flex-col items-start gap-1.5">
-                <Logo variant="horizontal" className="h-9 w-auto" />
+                <Logo variant="horizontal" className="brand-logo-plate h-9 w-auto" />
                 <p className="text-[11px] text-slate-500">Community Blood Support Fund</p>
               </div>
               <div className="relative flex flex-col items-end">

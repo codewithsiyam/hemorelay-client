@@ -34,7 +34,7 @@ export function BrandLoader({
     >
       <span
         className={cn(
-          "relative flex items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm",
+          "brand-plate relative flex items-center justify-center rounded-2xl border border-slate-200 shadow-sm",
           compact ? "h-14 w-14 p-2" : "h-16 w-16 p-2.5"
         )}
       >

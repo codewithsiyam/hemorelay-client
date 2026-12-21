@@ -41,7 +41,7 @@ export function Footer() {
         <div className="space-y-4">
           <Link
             href="/"
-            className="inline-block w-fit rounded-2xl bg-white p-3.5 shadow-sm transition hover:shadow-md"
+            className="brand-plate inline-block w-fit rounded-2xl p-3.5 shadow-sm transition hover:shadow-md"
             aria-label="HEMORELAY home"
           >
             <Logo variant="full" className="h-auto w-[180px]" />

@@ -181,7 +181,7 @@ function RegisterForm() {
       <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
         <div className="mb-7 text-center">
           <Link href="/" className="inline-flex" aria-label="HEMORELAY home">
-            <Logo variant="full" priority className="mx-auto h-auto w-[180px]" />
+            <Logo variant="full" priority className="brand-logo-plate mx-auto h-auto w-[180px]" />
           </Link>
           <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-slate-900">
             Join as a Blood Donor

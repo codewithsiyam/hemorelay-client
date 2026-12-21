@@ -112,7 +112,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link href="/" className="flex shrink-0 items-center" aria-label="HEMORELAY home">
-          <Logo variant="horizontal" priority className="h-9 w-auto sm:h-10" />
+          <Logo variant="horizontal" priority className="brand-logo-plate h-9 w-auto sm:h-10" />
         </Link>
 
         {/* Desktop nav: only from lg so links never wrap at 768–1024px */}

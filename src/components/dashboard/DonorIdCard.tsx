@@ -86,8 +86,8 @@ export function DonorIdCard({ user }: { user: UserProfile }) {
                   </span>
                 )}
                 <div className="min-w-0">
-                  <div className="inline-flex rounded-lg bg-white px-2 py-1">
-                    <Logo variant="horizontal" decorative className="h-4 w-auto" />
+                  <div className="brand-plate inline-flex rounded-lg px-2 py-1">
+                    <Logo variant="horizontal" decorative className="brand-logo-plate h-4 w-auto" />
                   </div>
                   <h2 className="mt-1.5 truncate text-lg font-extrabold leading-tight text-white">
                     {user.name}

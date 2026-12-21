@@ -17,7 +17,9 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { ShareEmergencyButton } from "@/components/donations/ShareEmergencyButton";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/AsyncState";
+import { DonationPipeline } from "@/components/donations/DonationPipeline";
 import { apiFetch } from "@/lib/api/client";
 import { getUrgencyBadge } from "@/lib/utils";
 import type { DonationRequest } from "@/types";
@@ -67,26 +69,61 @@ export default function DonationRequestDetailsPage() {
     setReloadKey((key) => key + 1);
   }, []);
 
+  // Refresh the request in place (no full-page skeleton) so server-computed
+  // fields such as donorName and the timeline appear right after an action.
+  const syncRequest = useCallback(async () => {
+    try {
+      const data = await apiFetch<DonationRequest>(`/api/donation-requests/${id}`, {
+        requireAuth: true,
+      });
+      setReqData(data);
+    } catch {
+      // Keep the optimistic state; the next navigation will re-fetch.
+    }
+  }, [id]);
+
+  // Claim optimistically: the request flips to in-progress immediately and the
+  // previous snapshot is restored with a toast if the atomic claim is rejected.
   const handleConfirmClaim = async () => {
+    if (!user || !reqData) return;
+    const previous = reqData;
     setClaiming(true);
+    setModalOpen(false);
+    setReqData((prev) =>
+      prev
+        ? {
+            ...prev,
+            status: "inprogress",
+            donorId: user.id,
+            donorName: user.name,
+            donorEmail: user.email,
+          }
+        : prev
+    );
     try {
       const updated = await apiFetch<DonationRequest>(`/api/donation-requests/${id}/claim`, {
         method: "POST",
         requireAuth: true,
       });
-      setReqData(updated);
-      setModalOpen(false);
+      if (updated) {
+        setReqData((prev) => (prev ? { ...prev, ...updated } : updated));
+      }
       toast.success("Thank you! You have claimed this blood donation request.");
-      reload();
+      void syncRequest();
     } catch (err) {
+      setReqData(previous);
       toast.error(err instanceof Error ? err.message : "Unable to claim request");
     } finally {
       setClaiming(false);
     }
   };
 
+  // Status changes (Done / Canceled / Reopen) also apply optimistically.
   const handleStatusChange = async (status: "done" | "canceled" | "pending") => {
+    if (!reqData) return;
+    const previous = reqData;
     setUpdating(true);
+    setReqData((prev) => (prev ? { ...prev, status } : prev));
     try {
       const updated = await apiFetch<DonationRequest>(`/api/donation-requests/${id}/status`, {
         method: "PATCH",
@@ -101,8 +138,9 @@ export default function DonationRequestDetailsPage() {
             ? "Request marked as canceled."
             : "Request reopened."
       );
-      reload();
+      void syncRequest();
     } catch (err) {
+      setReqData(previous);
       toast.error(err instanceof Error ? err.message : "Failed to update status");
     } finally {
       setUpdating(false);
@@ -111,8 +149,34 @@ export default function DonationRequestDetailsPage() {
 
   if (authLoading || (loading && !error)) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-        <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:py-12" aria-hidden="true">
+        <Skeleton className="h-4 w-44" />
+        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6">
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <Skeleton className="h-6 w-16 rounded-full" />
+                <Skeleton className="h-6 w-24 rounded-full" />
+                <Skeleton className="h-6 w-20 rounded-full" />
+              </div>
+              <Skeleton className="h-7 w-56 max-w-full" />
+              <Skeleton className="h-4 w-72 max-w-full" />
+            </div>
+            <div className="flex gap-2">
+              <Skeleton className="h-10 w-28 rounded-xl" />
+              <Skeleton className="h-10 w-28 rounded-xl" />
+            </div>
+          </div>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="rounded-xl bg-slate-50 p-4">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="mt-2 h-4 w-40 max-w-full" />
+              </div>
+            ))}
+          </div>
+          <Skeleton className="mt-6 h-20 w-full rounded-xl" />
+        </div>
       </div>
     );
   }
@@ -312,6 +376,9 @@ export default function DonationRequestDetailsPage() {
           </div>
         )}
       </div>
+
+      {/* Animated donation pipeline for this request */}
+      <DonationPipeline status={reqData.status} className="mt-6" />
 
       {/* Confirm Donation Modal */}
       <Modal

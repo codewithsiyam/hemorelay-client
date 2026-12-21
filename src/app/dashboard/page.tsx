@@ -13,25 +13,41 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import dynamic from "next/dynamic";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { EligibilityCooldownCard } from "@/components/dashboard/EligibilityCooldownCard";
 import { DonationHistoryCard } from "@/components/dashboard/DonationHistoryCard";
 import { ErrorState } from "@/components/ui/AsyncState";
 import { Modal } from "@/components/ui/Modal";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { CountUp } from "@/components/motion/CountUp";
 import { apiFetch } from "@/lib/api/client";
 import { formatBdt } from "@/lib/utils";
 import type { DonationRequest } from "@/types";
 import { toast } from "sonner";
+
+// Recharts is heavy: load the chart panel in its own chunk after first paint.
+const DonationTrendsPanel = dynamic(
+  () => import("@/components/dashboard/DonationTrendsPanel").then((mod) => mod.DonationTrendsPanel),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-6" aria-hidden="true">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-3 w-64 max-w-full" />
+            </div>
+            <Skeleton className="h-9 w-44 rounded-xl" />
+          </div>
+          <div className="skeleton-shimmer mt-6 h-72 w-full rounded-xl bg-slate-100" />
+        </div>
+      </div>
+    ),
+  }
+);
 
 interface DashboardSummary {
   totalDonors: number;
@@ -45,16 +61,6 @@ interface TrendPoint {
   total: number;
   completed: number;
 }
-
-const CHART_GRID = "var(--chart-grid)";
-const CHART_TEXT = "var(--chart-text)";
-const TOOLTIP_STYLE: React.CSSProperties = {
-  backgroundColor: "var(--surface)",
-  border: "1px solid var(--border)",
-  borderRadius: 12,
-  color: "var(--foreground)",
-  fontSize: 12,
-};
 
 export default function DashboardHomePage() {
   const { user } = useAuth();
@@ -131,7 +137,12 @@ export default function DashboardHomePage() {
 
   const refresh = () => setRefreshKey((key) => key + 1);
 
+  // Optimistic status update: flip the row immediately, roll back if the API rejects.
   const handleStatusChange = async (id: string, status: "done" | "canceled") => {
+    const previous = recentRequests;
+    setRecentRequests((items) =>
+      items.map((item) => (item.id === id ? { ...item, status } : item))
+    );
     try {
       await apiFetch(`/api/donation-requests/${id}/status`, {
         method: "PATCH",
@@ -141,21 +152,27 @@ export default function DashboardHomePage() {
       toast.success(status === "done" ? "Request marked as done" : "Request canceled");
       refresh();
     } catch (err) {
+      setRecentRequests(previous);
       toast.error(err instanceof Error ? err.message : "Failed to update status");
     }
   };
 
+  // Optimistic delete: remove the row immediately, restore it on failure.
   const handleDelete = async () => {
     if (!deleteId) return;
+    const id = deleteId;
+    const previous = recentRequests;
+    setDeleteId(null);
+    setRecentRequests((items) => items.filter((item) => item.id !== id));
     try {
-      await apiFetch(`/api/donation-requests/${deleteId}`, {
+      await apiFetch(`/api/donation-requests/${id}`, {
         method: "DELETE",
         requireAuth: true,
       });
       toast.success("Donation request deleted");
-      setDeleteId(null);
       refresh();
     } catch (err) {
+      setRecentRequests(previous);
       toast.error(err instanceof Error ? err.message : "Delete failed");
     }
   };
@@ -239,9 +256,9 @@ export default function DashboardHomePage() {
               </div>
               <p className="mt-3 text-3xl font-extrabold tabular-nums text-slate-900">
                 {loading ? (
-                  <span className="inline-block h-8 w-20 animate-pulse rounded-lg bg-slate-100" />
+                  <Skeleton className="mt-1 inline-block h-8 w-20 align-middle" />
                 ) : summary ? (
-                  summary.totalDonors.toLocaleString()
+                  <CountUp value={summary.totalDonors} />
                 ) : (
                   "—"
                 )}
@@ -259,7 +276,7 @@ export default function DashboardHomePage() {
               </div>
               <p className="mt-3 text-3xl font-extrabold tabular-nums text-slate-900">
                 {loading ? (
-                  <span className="inline-block h-8 w-28 animate-pulse rounded-lg bg-slate-100" />
+                  <Skeleton className="mt-1 inline-block h-8 w-28 align-middle" />
                 ) : summary ? (
                   formatBdt(summary.totalFundingBdt)
                 ) : (
@@ -279,9 +296,9 @@ export default function DashboardHomePage() {
               </div>
               <p className="mt-3 text-3xl font-extrabold tabular-nums text-slate-900">
                 {loading ? (
-                  <span className="inline-block h-8 w-20 animate-pulse rounded-lg bg-slate-100" />
+                  <Skeleton className="mt-1 inline-block h-8 w-20 align-middle" />
                 ) : summary ? (
-                  summary.totalRequests.toLocaleString()
+                  <CountUp value={summary.totalRequests} />
                 ) : (
                   "—"
                 )}
@@ -290,103 +307,14 @@ export default function DashboardHomePage() {
             </div>
           </section>
 
-          {/* Daily / Weekly / Monthly Chart */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Donation Request Trends</h2>
-                <p className="text-xs text-slate-500">
-                  Total and completed requests for the selected cadence
-                </p>
-              </div>
-              <div
-                className="flex gap-1 rounded-xl bg-slate-100 p-1"
-                role="group"
-                aria-label="Trend period"
-              >
-                {(["daily", "weekly", "monthly"] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    aria-pressed={period === p}
-                    onClick={() => setPeriod(p)}
-                    className={
-                      period === p
-                        ? "rounded-lg bg-white px-3 py-1.5 text-xs font-semibold capitalize text-slate-900 shadow-sm"
-                        : "rounded-lg px-3 py-1.5 text-xs font-medium capitalize text-slate-600 hover:text-slate-900"
-                    }
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-6 h-72 w-full">
-              {trendsLoading ? (
-                <div className="h-full animate-pulse rounded-xl bg-slate-100" />
-              ) : trends.length === 0 ? (
-                <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-500">
-                  No donation request trend data recorded for this period yet.
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={trends} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 11, fill: CHART_TEXT }}
-                      tickLine={false}
-                      axisLine={{ stroke: CHART_GRID }}
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      tick={{ fontSize: 11, fill: CHART_TEXT }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "var(--surface-muted)" }} />
-                    <Bar dataKey="total" name="Total Requests" fill="#e11d48" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="completed" name="Completed" fill="#059669" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </section>
-
-          {/* Blood Group Demand Analytics */}
-          {summary?.bloodGroupDemand && summary.bloodGroupDemand.length > 0 && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-slate-900">Blood Group Demand</h2>
-              <p className="text-xs text-slate-500">
-                Recorded donation requests grouped by required blood group
-              </p>
-              <div className="mt-5 h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={summary.bloodGroupDemand}
-                    margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID} vertical={false} />
-                    <XAxis
-                      dataKey="bloodGroup"
-                      tick={{ fontSize: 12, fill: CHART_TEXT }}
-                      tickLine={false}
-                      axisLine={{ stroke: CHART_GRID }}
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      tick={{ fontSize: 11, fill: CHART_TEXT }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "var(--surface-muted)" }} />
-                    <Bar dataKey="count" name="Requests" fill="#64748b" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </section>
-          )}
+          {/* Daily / Weekly / Monthly trends + blood group demand (lazy-loaded charts) */}
+          <DonationTrendsPanel
+            period={period}
+            onPeriodChange={setPeriod}
+            trends={trends}
+            trendsLoading={trendsLoading}
+            bloodGroupDemand={summary?.bloodGroupDemand}
+          />
         </>
       )}
 
@@ -460,7 +388,7 @@ export default function DashboardHomePage() {
             </Link>
           </div>
           <div className="mt-4 overflow-x-auto thin-scrollbar">
-            <table className="data-table w-full text-left text-sm">
+            <table className="data-table table-stack w-full text-left text-sm">
               <caption className="sr-only">Your three most recent donation requests</caption>
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                 <tr>
@@ -476,18 +404,18 @@ export default function DashboardHomePage() {
               <tbody className="divide-y divide-slate-100">
                 {recentRequests.map((req) => (
                   <tr key={req.id}>
-                    <td className="py-3 pr-4 font-semibold text-slate-900">{req.recipientName}</td>
-                    <td className="py-3 pr-4 text-slate-600">
+                    <td data-label="Recipient" className="py-3 pr-4 font-semibold text-slate-900">{req.recipientName}</td>
+                    <td data-label="Location" className="py-3 pr-4 text-slate-600">
                       {req.recipientUpazila}, {req.recipientDistrict}
                     </td>
-                    <td className="py-3 pr-4 whitespace-nowrap text-slate-600">
+                    <td data-label="Date &amp; Time" className="py-3 pr-4 whitespace-nowrap text-slate-600">
                       {req.donationDate} · {req.donationTime}
                     </td>
-                    <td className="py-3 pr-4 font-bold text-rose-700">{req.bloodGroup}</td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Blood" className="py-3 pr-4 font-bold text-rose-700">{req.bloodGroup}</td>
+                    <td data-label="Status" className="py-3 pr-4">
                       <StatusBadge status={req.status} />
                     </td>
-                    <td className="py-3 pr-4 text-xs text-slate-600">
+                    <td data-label="Donor Info" className="py-3 pr-4 text-xs text-slate-600">
                       {req.status === "inprogress" && req.donorName ? (
                         <div>
                           <p className="font-semibold text-slate-800">{req.donorName}</p>
@@ -497,8 +425,8 @@ export default function DashboardHomePage() {
                         "—"
                       )}
                     </td>
-                    <td className="py-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <td data-label="Actions" className="py-3">
+                      <div className="table-actions flex flex-wrap items-center gap-1.5">
                         {req.status === "pending" && !isStaff && (
                           <>
                             <Link

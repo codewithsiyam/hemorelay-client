@@ -7,6 +7,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { apiFetch } from "@/lib/api/client";
 import { datedCsvFilename, downloadCsv, type CsvColumn } from "@/lib/export";
@@ -112,41 +113,53 @@ export default function AllBloodDonationRequestsPage() {
     );
   }
 
+  // Optimistic: update the row immediately, roll back and toast if the API rejects.
   const handleStatusChange = async () => {
     if (!statusAction) return;
+    const { request, status } = statusAction;
+    const previous = items;
     setBusy(true);
+    setStatusAction(null);
+    setItems((prev) =>
+      prev.map((item) => (item.id === request.id ? { ...item, status } : item))
+    );
     try {
-      await apiFetch(`/api/donation-requests/${statusAction.request.id}/status`, {
+      await apiFetch(`/api/donation-requests/${request.id}/status`, {
         method: "PATCH",
         requireAuth: true,
-        body: JSON.stringify({ status: statusAction.status }),
+        body: JSON.stringify({ status }),
       });
       toast.success(
-        statusAction.status === "done"
+        status === "done"
           ? "Donation marked as done. Donor cooldown updated."
           : "Request marked as canceled."
       );
-      setStatusAction(null);
       refresh();
     } catch (err) {
+      setItems(previous);
       toast.error(err instanceof Error ? err.message : "Failed to update status");
     } finally {
       setBusy(false);
     }
   };
 
+  // Optimistic delete: remove the row right away; restore it if the delete fails.
   const handleDelete = async () => {
     if (!deleteTarget || !isAdmin) return;
+    const target = deleteTarget;
+    const previous = items;
     setBusy(true);
+    setDeleteTarget(null);
+    setItems((prev) => prev.filter((item) => item.id !== target.id));
     try {
-      await apiFetch(`/api/donation-requests/${deleteTarget.id}`, {
+      await apiFetch(`/api/donation-requests/${target.id}`, {
         method: "DELETE",
         requireAuth: true,
       });
       toast.success("Donation request deleted");
-      setDeleteTarget(null);
       refresh();
     } catch (err) {
+      setItems(previous);
       toast.error(err instanceof Error ? err.message : "Delete failed");
     } finally {
       setBusy(false);
@@ -221,7 +234,7 @@ export default function AllBloodDonationRequestsPage() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto thin-scrollbar">
-            <table className="data-table w-full text-left text-sm">
+            <table className="data-table table-stack w-full text-left text-sm">
               <caption className="sr-only">All blood donation requests</caption>
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
@@ -240,13 +253,13 @@ export default function AllBloodDonationRequestsPage() {
                     <tr key={row}>
                       {[1, 2, 3, 4, 5, 6, 7].map((cell) => (
                         <td key={cell} className="px-4 py-4">
-                          <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+                          <Skeleton className="h-4 w-full" />
                         </td>
                       ))}
                     </tr>
                   ))
                 ) : items.length === 0 ? (
-                  <tr>
+                  <tr className="table-empty-row">
                     <td colSpan={7} className="px-4 py-10">
                       <EmptyState
                         className="border-0 bg-transparent py-4 shadow-none"
@@ -281,25 +294,25 @@ export default function AllBloodDonationRequestsPage() {
                 ) : (
                   items.map((req) => (
                     <tr key={req.id} className="align-top transition hover:bg-slate-50/70">
-                      <td className="px-4 py-3.5">
+                      <td data-label="Recipient" className="px-4 py-3.5">
                         <p className="font-semibold text-slate-900">{req.recipientName}</p>
                         <p className="text-[11px] text-slate-500">{req.hospitalName}</p>
                       </td>
-                      <td className="px-4 py-3.5 text-slate-600">
+                      <td data-label="Location" className="px-4 py-3.5 text-slate-600">
                         {req.recipientUpazila}, {req.recipientDistrict}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-slate-600">
+                      <td data-label="Date &amp; Time" className="whitespace-nowrap px-4 py-3.5 text-slate-600">
                         {req.donationDate} · {req.donationTime}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td data-label="Blood" className="px-4 py-3.5">
                         <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700 ring-1 ring-inset ring-rose-600/20">
                           {req.bloodGroup}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td data-label="Status" className="px-4 py-3.5">
                         <StatusBadge status={req.status} />
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-slate-600">
+                      <td data-label="Donor Info" className="px-4 py-3.5 text-xs text-slate-600">
                         {req.status === "inprogress" && req.donorName ? (
                           <div>
                             <p className="font-semibold text-slate-800">{req.donorName}</p>
@@ -309,8 +322,8 @@ export default function AllBloodDonationRequestsPage() {
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <td data-label="Actions" className="px-4 py-3.5">
+                        <div className="table-actions flex flex-wrap items-center justify-end gap-1.5">
                           {req.status === "inprogress" && (
                             <>
                               <button

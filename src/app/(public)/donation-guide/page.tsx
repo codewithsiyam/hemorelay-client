@@ -14,6 +14,8 @@ import {
   Utensils,
   UserCheck,
 } from "lucide-react";
+import { CompatibilityWidget } from "@/components/donations/CompatibilityWidget";
+import { DonationPipeline } from "@/components/donations/DonationPipeline";
 
 export const metadata: Metadata = {
   title: "Blood Donation Guide — Eligibility, Compatibility & Aftercare",
@@ -132,12 +134,12 @@ export default function DonationGuidePage() {
   return (
     <div className="bg-slate-50">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-[#0f1c2e] text-white">
+      <section className="relative overflow-hidden bg-[#172B4D] text-white">
         <div
           className="pointer-events-none absolute inset-0 opacity-70"
           style={{
             background:
-              "radial-gradient(55rem 26rem at 85% -10%, rgba(225,29,72,0.35), transparent 60%), radial-gradient(35rem 20rem at -5% 110%, rgba(251,113,133,0.16), transparent 60%)",
+              "radial-gradient(55rem 26rem at 85% -10%, rgba(215,25,63,0.4), transparent 60%), radial-gradient(35rem 20rem at -5% 110%, rgba(249,107,134,0.16), transparent 60%)",
           }}
           aria-hidden="true"
         />
@@ -240,9 +242,12 @@ export default function DonationGuidePage() {
               the hospital blood bank always performs cross-matching before transfusion.
             </p>
           </div>
+
+          <CompatibilityWidget />
+
           <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="overflow-x-auto thin-scrollbar">
-              <table className="data-table w-full text-left text-sm">
+              <table className="data-table table-stack w-full text-left text-sm">
                 <caption className="sr-only">
                   Red blood cell compatibility by donor and recipient blood group
                 </caption>
@@ -268,8 +273,8 @@ export default function DonationGuidePage() {
                           {row.donor}
                         </span>
                       </th>
-                      <td className="px-4 py-3 text-slate-700 sm:px-5">{row.donateTo}</td>
-                      <td className="px-4 py-3 text-slate-600 sm:px-5">{row.receiveFrom}</td>
+                      <td data-label="Can donate to" className="px-4 py-3 text-slate-700 sm:px-5">{row.donateTo}</td>
+                      <td data-label="Can receive from" className="px-4 py-3 text-slate-600 sm:px-5">{row.receiveFrom}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -339,6 +344,11 @@ export default function DonationGuidePage() {
           </article>
         </section>
 
+        {/* Animated donation pipeline */}
+        <section className="mt-12" aria-label="Donation request pipeline">
+          <DonationPipeline interactive />
+        </section>
+
         {/* 120-day note */}
         <section className="mt-12 rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-5">
@@ -404,7 +414,7 @@ export default function DonationGuidePage() {
         </section>
 
         {/* CTA */}
-        <section className="mt-12 overflow-hidden rounded-3xl bg-slate-950 px-6 py-10 text-center text-white shadow-lg sm:px-10">
+        <section className="mt-12 overflow-hidden rounded-3xl bg-[#172B4D] px-6 py-10 text-center text-white shadow-lg sm:px-10">
           <ShieldCheck className="mx-auto h-8 w-8 text-rose-400" aria-hidden="true" />
           <h2 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
             Ready to become a donor?

@@ -13,6 +13,7 @@ import {
 import { useAuth } from "@/features/auth/AuthProvider";
 import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
 import { Pagination } from "@/components/ui/Pagination";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { apiFetch } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import type { PaginationMeta } from "@/types";
@@ -180,7 +181,7 @@ export default function ContactMessagesPage() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto thin-scrollbar">
-            <table className="data-table w-full text-left text-sm">
+            <table className="data-table table-stack w-full text-left text-sm">
               <caption className="sr-only">Contact messages from the public contact form</caption>
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
@@ -197,13 +198,13 @@ export default function ContactMessagesPage() {
                     <tr key={row}>
                       {[1, 2, 3, 4, 5].map((cell) => (
                         <td key={cell} className="px-4 py-4">
-                          <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+                          <Skeleton className="h-4 w-full" />
                         </td>
                       ))}
                     </tr>
                   ))
                 ) : items.length === 0 ? (
-                  <tr>
+                  <tr className="table-empty-row">
                     <td colSpan={5} className="px-4 py-10">
                       <EmptyState
                         className="border-0 bg-transparent py-4 shadow-none"
@@ -240,7 +241,7 @@ export default function ContactMessagesPage() {
                 ) : (
                   items.map((message) => (
                     <tr key={message.id} className="align-top transition hover:bg-slate-50/70">
-                      <td className="px-4 py-3.5">
+                      <td data-label="From" className="px-4 py-3.5">
                         <p className="font-semibold text-slate-900">{message.name}</p>
                         <p className="mt-0.5 break-all text-xs text-slate-600">{message.email}</p>
                         {message.phone && (
@@ -250,15 +251,15 @@ export default function ContactMessagesPage() {
                           </p>
                         )}
                       </td>
-                      <td className="max-w-md px-4 py-3.5">
+                      <td data-label="Message" className="max-w-md px-4 py-3.5">
                         <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-700">
                           {message.message}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-600">
+                      <td data-label="Received" className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-600">
                         {new Date(message.createdAt).toLocaleString()}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td data-label="Status" className="px-4 py-3.5">
                         <span
                           className={cn(
                             "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset",
@@ -270,8 +271,8 @@ export default function ContactMessagesPage() {
                           {message.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <td data-label="Actions" className="px-4 py-3.5">
+                        <div className="table-actions flex flex-wrap items-center justify-end gap-1.5">
                           <a
                             href={`mailto:${message.email}?subject=${encodeURIComponent(
                               "Re: Your message to HEMORELAY"

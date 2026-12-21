@@ -15,8 +15,11 @@ import {
   XCircle,
 } from "lucide-react";
 import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
+import { BrandLoader } from "@/components/brand/BrandLoader";
+import { Logo } from "@/components/brand/Logo";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { apiFetch } from "@/lib/api/client";
 import { cn, formatBdt } from "@/lib/utils";
 import type { FundingRecord, FundingStatus, PaginationMeta } from "@/types";
@@ -284,7 +287,7 @@ function FundingPageContent() {
             </span>
           </div>
           <div className="overflow-x-auto thin-scrollbar">
-            <table className="data-table w-full text-left text-sm">
+            <table className="data-table table-stack w-full text-left text-sm">
               <caption className="sr-only">Community funding transactions</caption>
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
@@ -302,13 +305,13 @@ function FundingPageContent() {
                     <tr key={row}>
                       {[1, 2, 3, 4, 5].map((cell) => (
                         <td key={cell} className="px-4 py-4">
-                          <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+                          <Skeleton className="h-4 w-full" />
                         </td>
                       ))}
                     </tr>
                   ))
                 ) : items.length === 0 ? (
-                  <tr>
+                  <tr className="table-empty-row">
                     <td colSpan={5} className="px-4 py-10">
                       <EmptyState
                         className="border-0 bg-transparent py-4 shadow-none"
@@ -338,17 +341,17 @@ function FundingPageContent() {
                         f.transactionId === tranIdParam && "bg-amber-50/40"
                       )}
                     >
-                      <td className="px-4 py-3 font-semibold text-slate-900">{f.userName}</td>
-                      <td className="px-4 py-3 font-bold tabular-nums text-slate-900">
+                      <td data-label="Donor Name" className="px-4 py-3 font-semibold text-slate-900">{f.userName}</td>
+                      <td data-label="Amount" className="px-4 py-3 font-bold tabular-nums text-slate-900">
                         {formatBdt(f.amountBdt)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                      <td data-label="Date" className="whitespace-nowrap px-4 py-3 text-slate-600">
                         {new Date(f.paidAt || f.createdAt).toLocaleDateString()}
                       </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+                      <td data-label="Reference" className="px-4 py-3 font-mono text-[11px] text-slate-500">
                         {f.transactionId.slice(0, 16)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Status" className="px-4 py-3">
                         <span
                           className={cn(
                             "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset",
@@ -358,7 +361,7 @@ function FundingPageContent() {
                           {f.status === "pending" ? "Pending verification" : f.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-label="Receipt" className="px-4 py-3 text-right">
                         {f.status === "paid" ? (
                           <button
                             type="button"
@@ -510,21 +513,16 @@ function FundingPageContent() {
         {receipt && (
           <article className="receipt-sheet rounded-xl border border-slate-200 bg-white p-6">
             <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-              <div className="flex items-center gap-2.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand/hemorelay-emblem.svg" alt="" className="h-10 w-10" />
-                <div>
-                  <p className="text-base font-extrabold tracking-tight text-slate-900">
-                    HEMO<span className="text-rose-700">RELAY</span>
-                  </p>
-                  <p className="text-[11px] text-slate-500">Community Blood Support Fund</p>
-                </div>
+              <div className="flex flex-col items-start gap-1.5">
+                <Logo variant="horizontal" className="h-9 w-auto" />
+                <p className="text-[11px] text-slate-500">Community Blood Support Fund</p>
               </div>
-              <div className="text-right">
-                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-                  Payment verified
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">Official contribution receipt</p>
+              <div className="relative flex flex-col items-end">
+                <p className="text-[11px] text-slate-500">Official contribution receipt</p>
+                <span className="stamp-verified mt-2 inline-flex items-center gap-1.5 rounded-lg border-2 border-emerald-600/70 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Verified
+                </span>
               </div>
             </div>
 
@@ -589,11 +587,7 @@ function FundingPageContent() {
 
 export default function FundingPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white" aria-hidden="true" />
-      }
-    >
+    <Suspense fallback={<BrandLoader label="Loading funding" compact heightClassName="min-h-[40vh]" />}>
       <FundingPageContent />
     </Suspense>
   );

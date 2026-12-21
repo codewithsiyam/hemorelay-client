@@ -105,13 +105,18 @@ export default function BangladeshRequestsMap({ requests }: { requests: Donation
 
       L.circleMarker(latLng, {
         radius: Math.min(22, 8 + group.count * 2),
-        color: "#be123c",
-        fillColor: "#e11d48",
-        fillOpacity: 0.35,
+        color: "#B81234",
+        fillColor: "#D7193F",
+        fillOpacity: 0.45,
         weight: 2,
+        className: "hr-map-marker",
       })
         .bindPopup(popup)
-        .bindTooltip(`${group.district} · ${group.count} pending`, { direction: "top" })
+        .bindTooltip(`${group.district} · ${group.count} pending`, {
+          direction: "top",
+          offset: [0, -4],
+          opacity: 0.95,
+        })
         .addTo(layer);
     }
 

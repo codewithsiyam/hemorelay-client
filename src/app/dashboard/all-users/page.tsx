@@ -16,6 +16,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { apiFetch } from "@/lib/api/client";
 import { datedCsvFilename, downloadCsv, type CsvColumn } from "@/lib/export";
 import type { PaginationMeta, UserProfile, UserRole, UserStatus } from "@/types";
@@ -395,7 +396,7 @@ export default function AllUsersPage() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto thin-scrollbar">
-            <table className="data-table w-full text-left text-sm">
+            <table className="data-table table-stack w-full text-left text-sm">
               <caption className="sr-only">All registered users</caption>
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
@@ -413,13 +414,13 @@ export default function AllUsersPage() {
                     <tr key={row}>
                       {[1, 2, 3, 4, 5, 6].map((cell) => (
                         <td key={cell} className="px-4 py-4">
-                          <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+                          <Skeleton className="h-4 w-full" />
                         </td>
                       ))}
                     </tr>
                   ))
                 ) : users.length === 0 ? (
-                  <tr>
+                  <tr className="table-empty-row">
                     <td colSpan={6} className="px-4 py-10">
                       <EmptyState
                         className="border-0 bg-transparent py-4 shadow-none"
@@ -453,7 +454,7 @@ export default function AllUsersPage() {
                     const isSelf = u.id === user?.id;
                     return (
                       <tr key={u.id} className="align-middle transition hover:bg-slate-50/70">
-                        <td className="px-4 py-3">
+                        <td data-label="User" className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             {u.avatar ? (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -485,16 +486,16 @@ export default function AllUsersPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-slate-600">
+                        <td data-label="Email" className="px-4 py-3 text-slate-600">
                           <span className="break-all">{u.email}</span>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-600">
+                        <td data-label="Blood / Location" className="px-4 py-3 text-xs text-slate-600">
                           <span className="font-bold text-rose-700">{u.bloodGroup}</span>
                           <span className="block text-slate-500">
                             {u.upazila}, {u.district}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
+                        <td data-label="Role" className="px-4 py-3">
                           <span
                             className={cn(
                               "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset",
@@ -504,7 +505,7 @@ export default function AllUsersPage() {
                             {u.role}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
+                        <td data-label="Status" className="px-4 py-3">
                           <span
                             className={
                               u.status === "active"
@@ -515,12 +516,14 @@ export default function AllUsersPage() {
                             {u.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <UserActionsMenu
-                            target={u}
-                            isSelf={isSelf}
-                            onSelect={(action) => setPendingAction(action)}
-                          />
+                        <td data-label="Actions" className="px-4 py-3 text-right">
+                          <div className="table-actions flex justify-end">
+                            <UserActionsMenu
+                              target={u}
+                              isSelf={isSelf}
+                              onSelect={(action) => setPendingAction(action)}
+                            />
+                          </div>
                         </td>
                       </tr>
                     );

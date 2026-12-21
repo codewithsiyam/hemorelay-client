@@ -35,7 +35,18 @@ export function StatusBadge({ status, className }: { status: DonationStatus; cla
         className
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full", config.dot)} aria-hidden="true" />
+      <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+        {status === "inprogress" && (
+          <span className={cn("animate-ring absolute inset-0 rounded-full", config.dot)} />
+        )}
+        <span
+          className={cn(
+            "relative h-1.5 w-1.5 rounded-full",
+            config.dot,
+            status === "inprogress" && "animate-soft-pulse"
+          )}
+        />
+      </span>
       {config.label}
     </span>
   );

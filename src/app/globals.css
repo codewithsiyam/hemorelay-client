@@ -2,44 +2,81 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ---------------------------------------------------------------------------
+   HEMORELAY brand palette
+   Medical Red #D7193F · Deep Navy #172B4D · White #FFFFFF
+   Tailwind's rose + slate ramps are re-pointed at the brand hues so every
+   existing `rose-*` / `slate-*` utility automatically matches the logo.
+--------------------------------------------------------------------------- */
+@theme {
+  --color-rose-50: #fff1f3;
+  --color-rose-100: #ffe0e6;
+  --color-rose-200: #ffc6d1;
+  --color-rose-300: #ff9db0;
+  --color-rose-400: #f96b86;
+  --color-rose-500: #ee3b5d;
+  --color-rose-600: #d7193f;
+  --color-rose-700: #b81234;
+  --color-rose-800: #96112e;
+  --color-rose-900: #7c1229;
+  --color-rose-950: #43060f;
+
+  --color-slate-50: #f4f7fa;
+  --color-slate-100: #e6ecf3;
+  --color-slate-200: #cbd7e5;
+  --color-slate-300: #a3b7cf;
+  --color-slate-400: #7490b2;
+  --color-slate-500: #527197;
+  --color-slate-600: #3d587c;
+  --color-slate-700: #2f4664;
+  --color-slate-800: #22354f;
+  --color-slate-900: #172b4d;
+  --color-slate-950: #0d1930;
+
+  --color-brand-red: #d7193f;
+  --color-brand-navy: #172b4d;
+}
+
 :root {
   color-scheme: light;
   --background: #f6f8fb;
-  --foreground: #13233a;
+  --foreground: #172b4d;
   --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --surface-strong: #0f1c2e;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --muted: #64748b;
-  --brand: #be123c;
-  --brand-strong: #9f1239;
-  --brand-soft: #fff1f2;
+  --surface-muted: #eef2f7;
+  --surface-strong: #172b4d;
+  --border: #dde5ee;
+  --border-strong: #c2d0e0;
+  --muted: #527197;
+  --brand: #d7193f;
+  --brand-strong: #b81234;
+  --brand-navy: #172b4d;
+  --brand-soft: #fff1f3;
   --success: #047857;
   --warning: #b45309;
   --info: #0369a1;
-  --chart-grid: #e2e8f0;
-  --chart-text: #475569;
+  --chart-grid: #dde5ee;
+  --chart-text: #3d587c;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #070d19;
+  --background: #0a1424;
   --foreground: #f1f5f9;
-  --surface: #0f1a2b;
-  --surface-muted: #162338;
-  --surface-strong: #0a1424;
-  --border: #223149;
-  --border-strong: #33465f;
-  --muted: #94a3b8;
-  --brand: #fb7185;
-  --brand-strong: #f43f5e;
-  --brand-soft: rgba(190, 18, 60, 0.18);
+  --surface: #0f1c31;
+  --surface-muted: #16263f;
+  --surface-strong: #0c1729;
+  --border: #22344f;
+  --border-strong: #33496a;
+  --muted: #94a8c0;
+  --brand: #f96b86;
+  --brand-strong: #ee3b5d;
+  --brand-navy: #172b4d;
+  --brand-soft: rgba(215, 25, 63, 0.16);
   --success: #34d399;
   --warning: #fbbf24;
   --info: #38bdf8;
-  --chart-grid: #223149;
-  --chart-text: #94a3b8;
+  --chart-grid: #22344f;
+  --chart-text: #a3b7cf;
 }
 
 @theme inline {
@@ -50,6 +87,7 @@
   --color-line: var(--border);
   --color-brand: var(--brand);
   --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-montserrat), var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html {
@@ -60,7 +98,24 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-montserrat), var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Smooth theme switch without animating transforms/layout */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: background-color 0.28s ease, border-color 0.28s ease, color 0.22s ease,
+    fill 0.22s ease, stroke 0.22s ease !important;
 }
 
 /* Consistent, visible keyboard focus everywhere (including inputs that use focus:outline-none) */
@@ -75,24 +130,415 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
+   Micro-interactions (transform/opacity only)
+--------------------------------------------------------------------------- */
+.press {
+  transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease,
+    color 0.2s ease, border-color 0.2s ease;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+.animate-float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+.animate-float-slower {
+  animation: float-slow 8.5s ease-in-out infinite;
+  animation-delay: -2.5s;
+}
+.animate-float-reverse {
+  animation: float-slow 7.2s ease-in-out infinite;
+  animation-delay: -1.4s;
+}
+
+@keyframes orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(-18px, 14px, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+.animate-orb {
+  animation: orb-drift 10s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes ring-expand {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.animate-ring {
+  animation: ring-expand 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes heartbeat-drop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.16);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.1);
+  }
+  60% {
+    transform: scale(1);
+  }
+}
+.animate-heartbeat {
+  animation: heartbeat-drop 1.3s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes bell-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-12deg);
+  }
+  45% {
+    transform: rotate(8deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+.animate-bell {
+  animation: bell-shake 0.7s ease-in-out 2;
+  transform-origin: top center;
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.animate-badge-pop {
+  animation: badge-pop 0.32s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+.animate-soft-pulse {
+  animation: soft-pulse 1.6s ease-in-out infinite;
+}
+
+/* Animated success checkmark (stroke draw + pop ring) */
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes check-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.success-check {
+  animation: check-pop 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+.success-check path {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: check-draw 0.5s 0.15s ease-out forwards;
+}
+
+/* Funding receipt "Verified" stamp */
+@keyframes stamp-in {
+  0% {
+    transform: scale(1.8) rotate(-14deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.94) rotate(-8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+.stamp-verified {
+  animation: stamp-in 0.55s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+/* Digital Donor Card holographic sheen (background-position only) */
+@keyframes card-sheen {
+  0%,
+  100% {
+    background-position: 130% 0;
+  }
+  50% {
+    background-position: -30% 0;
+  }
+}
+.card-sheen {
+  background-image: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.16) 46%,
+    rgba(249, 107, 134, 0.14) 52%,
+    transparent 64%
+  );
+  background-size: 240% 240%;
+  background-repeat: no-repeat;
+  animation: card-sheen 4.2s ease-in-out infinite;
+}
+/* Never animate sheen while printing or for reduced motion */
+@media print {
+  .card-sheen {
+    display: none !important;
+  }
+  .flip-card-inner {
+    transform: none !important;
+  }
+  .flip-card-back {
+    display: none !important;
+  }
+  .flip-card-front {
+    position: static !important;
+    background: #ffffff !important;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.dark .skeleton-shimmer::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+}
+
+@keyframes mobile-dot-pop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-3px) scale(1.12);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-dot-pop {
+  animation: mobile-dot-pop 0.3s ease-out;
+}
+
+/* ---------------------------------------------------------------------------
+   3D Tilt cards (fine pointers only)
+--------------------------------------------------------------------------- */
+.tilt-card {
+  position: relative;
+  isolation: isolate;
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
+    translateY(var(--tilt-lift, 0px));
+  transition: transform 0.2s ease-out, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.tilt-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    18rem circle at var(--tilt-glow-x, 50%) var(--tilt-glow-y, 0%),
+    rgba(215, 25, 63, 0.75),
+    rgba(23, 43, 77, 0.35) 42%,
+    transparent 70%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--tilt-glow, 0);
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+.tilt-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    16rem circle at var(--tilt-glow-x, 50%) var(--tilt-glow-y, 0%),
+    rgba(215, 25, 63, 0.1),
+    transparent 65%
+  );
+  opacity: var(--tilt-glow, 0);
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.tilt-card > * {
+  position: relative;
+  z-index: 2;
+}
+@media (hover: none), (pointer: coarse) {
+  .tilt-card {
+    transform: none !important;
+  }
+  .tilt-card::before,
+  .tilt-card::after {
+    display: none;
+  }
+}
+
+/* Hero 3D stage: parallax layers driven by CSS variables set on pointer move */
+.hero-stage {
+  perspective: 1400px;
+}
+.hero-layer {
+  transform: translate3d(
+      calc(var(--hero-px, 0) * var(--hero-depth, 14) * 1px),
+      calc(var(--hero-py, 0) * var(--hero-depth, 14) * 1px),
+      0
+    )
+    rotateX(calc(var(--hero-py, 0) * -4deg)) rotateY(calc(var(--hero-px, 0) * 6deg));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.hero-glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 60px -28px rgba(2, 8, 23, 0.75);
+  backdrop-filter: blur(10px);
+}
+
+/* Animated donation pipeline */
+.pipeline-track {
+  background: linear-gradient(90deg, var(--brand) var(--pipeline-progress, 0%), var(--border) 0%);
+}
+.pipeline-node-active {
+  box-shadow: 0 0 0 4px rgba(215, 25, 63, 0.18);
+}
+
+/* Pending-request map markers: subtle pulse on pending circles only */
+@keyframes map-marker-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.13);
+    opacity: 0.65;
+  }
+}
+.hr-map-marker {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-marker-pulse 2.4s ease-in-out infinite;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+.hr-map-marker:hover {
+  filter: drop-shadow(0 0 6px rgba(215, 25, 63, 0.65));
+  animation-play-state: paused;
+}
+.leaflet-container {
+  font-family: var(--font-manrope), system-ui, sans-serif;
+}
+
+/* ---------------------------------------------------------------------------
    Dark-mode compatibility layer for existing utility classes.
    New components can use tokens (bg-surface, text-foreground, border-line)
    or Tailwind `dark:` variants; this keeps every existing page legible.
 --------------------------------------------------------------------------- */
 .dark .bg-white,
 .dark .bg-white\/95,
-.dark .bg-white\/80 {
+.dark .bg-white\/80,
+.dark .bg-white\/90 {
   background-color: var(--surface) !important;
 }
+.dark .bg-\[\#f6f8fb\],
+.dark .bg-\[\#f7f9fc\] {
+  background-color: var(--background) !important;
+}
 .dark .bg-slate-50,
-.dark .bg-slate-50\/80 {
-  background-color: #0b1526 !important;
+.dark .bg-slate-50\/80,
+.dark .bg-slate-50\/60 {
+  background-color: #0b1729 !important;
 }
 .dark .bg-slate-100 {
-  background-color: #1a2940 !important;
+  background-color: #182942 !important;
 }
 .dark .bg-slate-200 {
-  background-color: #273954 !important;
+  background-color: #223754 !important;
 }
 .dark .bg-slate-900 {
   background-color: #e2e8f0 !important;
@@ -111,7 +557,7 @@ body {
   color: #a8b8cd !important;
 }
 .dark .text-slate-500 {
-  color: #94a3b8 !important;
+  color: #94a8c0 !important;
 }
 .dark .text-slate-400 {
   color: #8798ad !important;
@@ -131,23 +577,28 @@ body {
   border-color: var(--border) !important;
 }
 .dark .bg-rose-50,
-.dark .hover\:bg-rose-50:hover {
-  background-color: rgba(190, 18, 60, 0.16) !important;
+.dark .hover\:bg-rose-50:hover,
+.dark .bg-rose-50\/60 {
+  background-color: rgba(215, 25, 63, 0.16) !important;
 }
 .dark .bg-rose-100 {
-  background-color: rgba(190, 18, 60, 0.24) !important;
+  background-color: rgba(215, 25, 63, 0.24) !important;
 }
 .dark .border-rose-200 {
-  border-color: rgba(251, 113, 133, 0.35) !important;
+  border-color: rgba(249, 107, 134, 0.35) !important;
 }
-.dark .text-rose-700 {
-  color: #fda4af !important;
+.dark .text-rose-700,
+.dark .text-rose-800,
+.dark .text-rose-900 {
+  color: #ffc6d1 !important;
 }
 .dark .text-rose-600 {
-  color: #fb7185 !important;
+  color: #f96b86 !important;
 }
-.dark .text-rose-800 {
-  color: #fecdd3 !important;
+.dark .text-rose-300,
+.dark .text-rose-200,
+.dark .text-rose-100 {
+  color: #ffd3dc !important;
 }
 .dark .bg-emerald-50 {
   background-color: rgba(4, 120, 87, 0.18) !important;
@@ -192,33 +643,118 @@ body {
 }
 .dark .hover\:bg-slate-50:hover,
 .dark .hover\:bg-slate-100:hover {
-  background-color: #1a2940 !important;
+  background-color: #182942 !important;
 }
 .dark .hover\:bg-slate-800:hover,
 .dark .hover\:bg-slate-900:hover {
-  background-color: #1e293b !important;
+  background-color: #1e3a5f !important;
 }
 .dark .hover\:text-rose-700:hover {
-  color: #fda4af !important;
+  color: #ffc6d1 !important;
 }
 .dark .hover\:text-white:hover {
   color: #ffffff !important;
 }
+.dark input,
+.dark select,
+.dark textarea {
+  color-scheme: dark;
+}
 
 /* Dark surfaces that are intentionally always dark keep their own styling */
-.dark aside.bg-slate-950,
-.dark aside.bg-slate-950 .bg-slate-900,
+.dark aside.bg-slate-950 {
+  background-color: #0b1628 !important;
+}
 .dark footer {
-  background-color: #0f1c2e;
+  background-color: #0d1930 !important;
 }
 .dark footer .text-slate-300,
 .dark aside .text-slate-300 {
   color: #cbd5e1 !important;
 }
 
-/* Mobile-friendly tables: keep a readable minimum width and allow horizontal scroll */
+/* ---------------------------------------------------------------------------
+   Responsive data tables
+   .data-table keeps a readable minimum width with horizontal scroll;
+   .table-stack turns rows into labelled cards on phones (< 768px).
+--------------------------------------------------------------------------- */
 .data-table {
   min-width: 760px;
+}
+
+@media (max-width: 767px) {
+  .table-stack {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .table-stack thead {
+    display: none;
+  }
+  .table-stack tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .table-stack tr {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background: var(--surface);
+    padding: 0.5rem 0.875rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .table-stack td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.9rem;
+    padding: 0.42rem 0 !important;
+    border: 0 !important;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .table-stack td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    padding-top: 0.15rem;
+    text-align: left;
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .table-stack td:not([data-label])::before,
+  .table-stack td[data-label=""]::before {
+    content: none;
+  }
+  .table-stack td[colspan] {
+    display: block;
+    text-align: center;
+  }
+  .table-stack td[colspan]::before {
+    content: none;
+  }
+  .table-stack td > .table-actions,
+  .table-stack td.table-actions-cell {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .table-stack tr.table-empty-row {
+    border-style: dashed;
+    background: transparent;
+  }
+  /* Row-header cells (e.g. compatibility table) render as a card title */
+  .table-stack th[scope="row"] {
+    display: block;
+    padding: 0.25rem 0 0.5rem !important;
+    border: 0 !important;
+    text-align: left;
+    font-size: 0.85rem;
+  }
 }
 
 /* Print-only block is hidden on screen and revealed by the print sheet. */
@@ -226,7 +762,7 @@ body {
   display: none;
 }
 
-/* Print styles for PDF export (donor search) and Digital Donor Card */
+/* Print styles for PDF export (donor search), Digital Donor Card and receipts */
 @media print {
   @page {
     margin: 12mm;
@@ -240,6 +776,8 @@ body {
   footer,
   aside,
   [data-chatbot],
+  [data-quick-bar],
+  [data-command-palette],
   .no-print {
     display: none !important;
   }
@@ -278,6 +816,11 @@ body {
     color: #0f172a !important;
     background: transparent !important;
   }
+  html:has(.receipt-sheet) .receipt-sheet .stamp-verified {
+    animation: none !important;
+    transform: rotate(-8deg) !important;
+    opacity: 1 !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -290,6 +833,10 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .hero-layer,
+  .tilt-card {
+    transform: none !important;
   }
 }
 

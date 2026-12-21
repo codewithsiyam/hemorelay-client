@@ -26,6 +26,9 @@ export function NotificationBell({ variant = "sidebar" }: { variant?: "sidebar" 
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [shake, setShake] = useState(false);
+  const prevUnreadRef = useRef<number | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
   const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(
     null
   );
@@ -40,10 +43,24 @@ export function NotificationBell({ variant = "sidebar" }: { variant?: "sidebar" 
       );
       setItems(res.items);
       setUnreadCount(res.unreadCount);
+      // A new unread alert arrived since the last poll: shake the bell once.
+      if (prevUnreadRef.current !== null && res.unreadCount > prevUnreadRef.current) {
+        setShake(true);
+        if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+        shakeTimerRef.current = window.setTimeout(() => setShake(false), 1600);
+      }
+      prevUnreadRef.current = res.unreadCount;
     } catch {
       // Background polling errors should not interrupt the dashboard
     }
   }, []);
+
+  useEffect(
+    () => () => {
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    },
+    []
+  );
 
   useEffect(() => {
     const initial = window.setTimeout(() => {
@@ -163,20 +180,28 @@ export function NotificationBell({ variant = "sidebar" }: { variant?: "sidebar" 
         }
       >
         <Bell
-          className={variant === "icon" ? "h-4 w-4 text-rose-600" : "h-4 w-4 text-rose-400"}
+          className={cn(
+            "h-4 w-4",
+            variant === "icon" ? "text-rose-600" : "text-rose-400",
+            shake && "animate-bell"
+          )}
           aria-hidden="true"
         />
         {variant === "sidebar" && <span>Notifications</span>}
         {unreadCount > 0 &&
           (variant === "icon" ? (
             <span
-              className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold leading-none text-white tabular-nums"
+              key={unreadCount}
+              className="animate-badge-pop absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold leading-none text-white tabular-nums"
               aria-hidden="true"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           ) : (
-            <span className="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+            <span
+              key={unreadCount}
+              className="animate-badge-pop ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums"
+            >
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           ))}

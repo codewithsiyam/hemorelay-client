@@ -65,6 +65,7 @@ The React wrapper is `src/components/brand/Logo.tsx` (`variant="full" | "horizon
 - **Blood drives & camps** — public `/blood-drives` page lists verified drives with capacity progress and sign-in registration/cancel; admins publish drives, see registrations, and mark drives completed/canceled/reopened at `/dashboard/blood-drives` (audited).
 - **Private coordination chat** - once a donor claims a request, the requester and the assigned donor get a private chat on the request page (polling refresh, Enter to send, notifications with deep links, read-only staff moderation view).
 - **Donation centre locator** - `/donation-guide` includes a district-aware locator that opens live Google Maps searches for blood banks, transfusion centres, hospitals, and Red Crescent units without storing unverified phone numbers.
+- **Password reset** - "Forgot password?" on `/login` opens `/forgot-password`, which emails a 1-hour reset link (Resend on the server); `/reset-password` validates the token and sets a new password with confirmation and strength rules.
 
 ## Environment Variables
 

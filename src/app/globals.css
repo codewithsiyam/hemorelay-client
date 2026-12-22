@@ -642,8 +642,20 @@ h4,
   color: #bae6fd !important;
 }
 .dark .hover\:bg-slate-50:hover,
-.dark .hover\:bg-slate-100:hover {
+.dark .hover\:bg-slate-50\/60:hover,
+.dark .hover\:bg-slate-50\/70:hover,
+.dark .hover\:bg-slate-50\/80:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-white:hover {
   background-color: #182942 !important;
+}
+/* Table rows keep a soft brand-tinted hover in dark mode so light text stays readable */
+.dark tr.hover\:bg-slate-50\/70:hover {
+  background-color: rgba(249, 107, 134, 0.1) !important;
+}
+.dark tr.hover\:bg-slate-50\/70:hover > th,
+.dark tr.hover\:bg-slate-50\/70:hover > td {
+  color: #f8fafc !important;
 }
 .dark .hover\:bg-slate-800:hover,
 .dark .hover\:bg-slate-900:hover {

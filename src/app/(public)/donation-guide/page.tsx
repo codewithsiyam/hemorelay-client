@@ -17,6 +17,7 @@ import {
 import { CompatibilityWidget } from "@/components/donations/CompatibilityWidget";
 import { DonationPipeline } from "@/components/donations/DonationPipeline";
 import { EligibilityCalculator } from "@/components/donations/EligibilityCalculator";
+import { DonationCentreFinder } from "@/components/donations/DonationCentreFinder";
 
 export const metadata: Metadata = {
   title: "Blood Donation Guide — Eligibility, Compatibility & Aftercare",
@@ -354,6 +355,11 @@ export default function DonationGuidePage() {
         <section className="mt-12" aria-label="Donation request pipeline">
           <DonationPipeline interactive />
         </section>
+
+        {/* Blood bank / hospital / transfusion centre locator */}
+        <div className="mt-12">
+          <DonationCentreFinder />
+        </div>
 
         {/* 120-day note */}
         <section className="mt-12 rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-6 shadow-sm sm:p-8">

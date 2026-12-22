@@ -63,6 +63,8 @@ The React wrapper is `src/components/brand/Logo.tsx` (`variant="full" | "horizon
 - **Response analytics** — admin/volunteer dashboard panel (lazy-loaded Recharts bar chart) shows completion rate, cancellation rate, average time to claim, demand by district, top donors and requester rating from real data (`GET /api/dashboard/analytics`).
 - **Spam reports & moderation** — signed-in users can report a suspicious request or account; admins review open/resolved/dismissed reports at `/dashboard/reports`, resolve or dismiss with an optional note, and actions are audited.
 - **Blood drives & camps** — public `/blood-drives` page lists verified drives with capacity progress and sign-in registration/cancel; admins publish drives, see registrations, and mark drives completed/canceled/reopened at `/dashboard/blood-drives` (audited).
+- **Private coordination chat** - once a donor claims a request, the requester and the assigned donor get a private chat on the request page (polling refresh, Enter to send, notifications with deep links, read-only staff moderation view).
+- **Donation centre locator** - `/donation-guide` includes a district-aware locator that opens live Google Maps searches for blood banks, transfusion centres, hospitals, and Red Crescent units without storing unverified phone numbers.
 
 ## Environment Variables
 

@@ -89,6 +89,16 @@ export interface PublicDonorResult {
   matchCriteria: string[];
 }
 
+export interface RequestMessage {
+  id: string;
+  requestId: string;
+  senderId: string;
+  senderName: string;
+  senderRole: UserRole;
+  body: string;
+  createdAt: string;
+}
+
 export interface NotificationItem {
   id: string;
   type: string;

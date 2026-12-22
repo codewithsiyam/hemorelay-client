@@ -25,6 +25,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorState } from "@/components/ui/AsyncState";
 import { DonationPipeline } from "@/components/donations/DonationPipeline";
+import { RequestChat } from "@/components/donations/RequestChat";
 import { apiFetch } from "@/lib/api/client";
 import { downloadRequestIcs } from "@/lib/calendar";
 import {
@@ -435,6 +436,26 @@ export default function DonationRequestDetailsPage() {
 
       {/* Animated donation pipeline for this request */}
       <DonationPipeline status={reqData.status} className="mt-6" />
+
+      {/* Private coordination chat: opens once a donor has claimed the request */}
+      {reqData.donorId &&
+        (reqData.status === "inprogress" || reqData.status === "done") &&
+        (reqData.requesterId === user.id ||
+          reqData.donorId === user.id ||
+          user.role === "admin" ||
+          user.role === "volunteer") && (
+          <RequestChat
+            key={reqData.id}
+            requestId={reqData.id}
+            currentUserId={user.id}
+            isStaff={
+              user.role === "admin" ||
+              user.role === "volunteer" ||
+              (reqData.requesterId !== user.id && reqData.donorId !== user.id)
+            }
+            className="mt-6"
+          />
+        )}
 
       {/* Requester thank-you / feedback after a completed donation */}
       <RequestFeedback request={reqData} />

@@ -30,12 +30,20 @@ function formFromUser(user: {
   isAvailable: boolean;
   pausedUntil?: string | null;
 }): ProfileForm {
+  // Legacy or API-created accounts may hold a district/upazila pair that is not in the
+  // official list. Normalise it to a valid pair so unrelated edits (availability, pause,
+  // avatar) are never rejected by server-side location validation.
+  const district = (DISTRICTS as readonly string[]).includes(user.district)
+    ? user.district
+    : (DISTRICTS[0] ?? "Dhaka");
+  const districtUpazilas = UPAZILAS_BY_DISTRICT[district] || [];
+  const upazila = districtUpazilas.includes(user.upazila) ? user.upazila : districtUpazilas[0] || "";
   return {
     name: user.name,
     avatar: user.avatar || "",
     bloodGroup: user.bloodGroup,
-    district: user.district,
-    upazila: user.upazila,
+    district,
+    upazila,
     isAvailable: user.isAvailable,
     pausedUntil: user.pausedUntil || "",
   };

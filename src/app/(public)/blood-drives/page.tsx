@@ -4,7 +4,7 @@ import { ArrowRight, CalendarHeart, ShieldCheck } from "lucide-react";
 import { BloodDrivesExplorer } from "@/components/drives/BloodDrivesExplorer";
 
 export const metadata: Metadata = {
-  title: "Blood Drives & Donation Camps — HEMORELAY",
+  title: "Blood Drives & Donation Camps",
   description:
     "Find verified blood donation drives and camps in Bangladesh, register to attend, and manage your registration from your HEMORELAY account.",
   alternates: { canonical: "/blood-drives" },

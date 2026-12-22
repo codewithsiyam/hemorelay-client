@@ -8,6 +8,7 @@ import {
   Search,
   ShieldCheck,
   ShieldOff,
+  Trash2,
   UserCog,
   UserRound,
   Users,
@@ -25,7 +26,8 @@ import { toast } from "sonner";
 
 type PendingAction =
   | { type: "status"; target: UserProfile; status: UserStatus }
-  | { type: "role"; target: UserProfile; role: UserRole };
+  | { type: "role"; target: UserProfile; role: UserRole }
+  | { type: "delete"; target: UserProfile };
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -184,6 +186,20 @@ function UserActionsMenu({
                 Make Admin
               </button>
             )}
+            {!isSelf && (
+              <>
+                <div className="my-1 border-t border-slate-100" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => choose({ type: "delete", target })}
+                  className={cn(itemClass, "text-rose-700 hover:bg-rose-50")}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Delete User
+                </button>
+              </>
+            )}
           </div>,
           document.body
         )}
@@ -276,16 +292,26 @@ export default function AllUsersPage() {
             ? `${pendingAction.target.name} has been blocked`
             : `${pendingAction.target.name} has been unblocked`
         );
-      } else {
+      } else if (pendingAction.type === "role") {
         await apiFetch(`/api/admin/users/${pendingAction.target.id}/role`, {
           method: "PATCH",
           requireAuth: true,
           body: JSON.stringify({ role: pendingAction.role }),
         });
         toast.success(`${pendingAction.target.name} is now ${pendingAction.role}`);
+      } else {
+        await apiFetch(`/api/admin/users/${pendingAction.target.id}`, {
+          method: "DELETE",
+          requireAuth: true,
+        });
+        toast.success(`${pendingAction.target.name} has been deleted`);
       }
       setPendingAction(null);
-      refresh();
+      if (pendingAction.type === "delete" && users.length === 1 && page > 1) {
+        setPage(page - 1);
+      } else {
+        refresh();
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
     } finally {
@@ -330,7 +356,7 @@ export default function AllUsersPage() {
             All Users Management
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Search users, block or unblock accounts, and promote donors to volunteer or admin.
+            Search users, block or unblock accounts, promote roles, or permanently delete a user.
           </p>
         </div>
       </div>
@@ -554,16 +580,20 @@ export default function AllUsersPage() {
             ? pendingAction.status === "blocked"
               ? "Block This User?"
               : "Unblock This User?"
-            : `Change Role to ${pendingAction?.role ?? ""}?`
+            : pendingAction?.type === "delete"
+              ? "Delete This User Permanently?"
+              : `Change Role to ${pendingAction?.role ?? ""}?`
         }
         description={
           pendingAction?.type === "status"
             ? pendingAction.status === "blocked"
               ? `${pendingAction.target.name} will no longer be able to sign in to private pages or perform actions until unblocked.`
               : `${pendingAction.target.name} will regain access to private pages and actions.`
-            : pendingAction
-              ? `${pendingAction.target.name}'s role will change from ${pendingAction.target.role} to ${pendingAction.role}. This change is recorded in the audit log.`
-              : undefined
+            : pendingAction?.type === "delete"
+              ? `${pendingAction.target.name}'s account, sign-in sessions, notifications and blood-drive registrations will be permanently removed. This cannot be undone and is recorded in the audit log.`
+              : pendingAction
+                ? `${pendingAction.target.name}'s role will change from ${pendingAction.target.role} to ${pendingAction.role}. This change is recorded in the audit log.`
+                : undefined
         }
         size="sm"
         footer={
@@ -582,12 +612,17 @@ export default function AllUsersPage() {
               onClick={confirmPendingAction}
               className={cn(
                 "rounded-lg px-4 py-2 text-xs font-semibold text-white transition disabled:opacity-50",
-                pendingAction?.type === "status" && pendingAction.status === "blocked"
+                pendingAction?.type === "delete" ||
+                (pendingAction?.type === "status" && pendingAction.status === "blocked")
                   ? "bg-rose-700 hover:bg-rose-800"
                   : "bg-slate-900 hover:bg-slate-800"
               )}
             >
-              {busy ? "Saving…" : "Confirm"}
+              {busy
+                ? "Saving…"
+                : pendingAction?.type === "delete"
+                  ? "Delete User"
+                  : "Confirm"}
             </button>
           </>
         }

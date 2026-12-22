@@ -94,6 +94,7 @@ export interface NotificationItem {
   type: string;
   title: string;
   message: string;
+  link?: string | null;
   readAt: string | null;
   createdAt: string;
 }

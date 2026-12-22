@@ -150,6 +150,9 @@ function SearchDonorsContent() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
+  // Set on the client after a search runs so SSR and hydration render the same markup
+  // for the print-only export timestamp.
+  const [exportedAt, setExportedAt] = useState("");
 
   const upazilas = filters.district ? UPAZILAS_BY_DISTRICT[filters.district] || [] : [];
 
@@ -271,11 +274,13 @@ function SearchDonorsContent() {
       if (hasSearchCriteria(parsed.filters)) {
         setSearched(true);
         setSubmittedFilters(parsed.filters);
+        setExportedAt(new Date().toLocaleString());
         void runSearch(parsed.filters, parsed.page);
       } else {
         requestIdRef.current += 1;
         setSearched(false);
         setSubmittedFilters(INITIAL_FILTERS);
+        setExportedAt("");
         setResults([]);
         setTotal(0);
         setTotalPages(1);
@@ -299,6 +304,7 @@ function SearchDonorsContent() {
       toast.error("Choose a blood group, district, or upazila to search.");
       return;
     }
+    setExportedAt(new Date().toLocaleString());
     const nextQuery = buildQueryString(active, 1);
     if (nextQuery === queryString) {
       setSearched(true);
@@ -400,8 +406,8 @@ function SearchDonorsContent() {
           Filters: {describeFilters(submittedFilters)} · {total} matching donor{total === 1 ? "" : "s"}
         </p>
         <p className="text-xs text-slate-600">
-          Exported {new Date().toLocaleString()} — for coordination only; do not share donor details
-          publicly.
+          {exportedAt ? `Exported ${exportedAt} — ` : "Exported — "}for coordination only; do not
+          share donor details publicly.
         </p>
       </div>
 

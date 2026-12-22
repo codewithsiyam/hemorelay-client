@@ -161,6 +161,10 @@ export function NotificationBell({ variant = "sidebar" }: { variant?: "sidebar" 
       ? "/dashboard/all-blood-donation-request"
       : "/dashboard/my-donation-requests";
 
+  // Only allow same-site relative paths supplied by the API; anything else falls back.
+  const notificationHref = (link: string | null | undefined) =>
+    link && link.startsWith("/") && !link.startsWith("//") ? link : notificationsHref;
+
   return (
     <div className="relative">
       <button
@@ -244,9 +248,12 @@ export function NotificationBell({ variant = "sidebar" }: { variant?: "sidebar" 
               <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto thin-scrollbar">
                 {items.map((n) => (
                   <li key={n.id}>
-                    <button
-                      type="button"
-                      onClick={() => markOneRead(n)}
+                    <Link
+                      href={notificationHref(n.link)}
+                      onClick={() => {
+                        void markOneRead(n);
+                        setOpen(false);
+                      }}
                       className={cn(
                         "block w-full px-4 py-3 text-left transition hover:bg-slate-50",
                         !n.readAt && "bg-rose-50/60"
@@ -269,7 +276,7 @@ export function NotificationBell({ variant = "sidebar" }: { variant?: "sidebar" 
                       <span className="mt-1 block leading-relaxed text-slate-600">
                         {n.message}
                       </span>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>

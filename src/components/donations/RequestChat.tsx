@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api/client";
+import { API_BASE_URL, getAuthToken } from "@/lib/auth/auth-client";
 import { cn } from "@/lib/utils";
 import type { RequestMessage } from "@/types";
 
@@ -22,7 +23,9 @@ interface RequestChatProps {
   className?: string;
 }
 
-const POLL_MS = 8000;
+// Server-Sent Events push new messages instantly; this slower poll stays as a safety net
+// for proxies that buffer streams.
+const POLL_MS = 15000;
 const MAX_LENGTH = 1000;
 
 function dayLabel(iso: string): string {
@@ -89,7 +92,19 @@ export function RequestChat({
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  // Lightweight near-real-time updates: poll only while the tab is visible.
+  const mergeIncoming = useCallback((incoming: RequestMessage[]) => {
+    if (incoming.length === 0) return;
+    setMessages((prev) => {
+      const seen = new Set(prev.map((m) => m.id));
+      const fresh = incoming.filter((m) => m.id && !seen.has(m.id));
+      if (fresh.length === 0) return prev;
+      return [...prev, ...fresh].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+    });
+  }, []);
+
+  // Fallback polling: only while the tab is visible.
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load({ silent: true });
@@ -103,6 +118,74 @@ export function RequestChat({
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [load]);
+
+  // Instant delivery via Server-Sent Events. fetch() is used instead of EventSource so the
+  // Authorization header is sent; the connection auto-reconnects when the server closes it.
+  useEffect(() => {
+    let cancelled = false;
+    let controller: AbortController | null = null;
+    let retryTimer: number | undefined;
+    let buffer = "";
+
+    const connect = async () => {
+      if (cancelled) return;
+      if (document.visibilityState !== "visible") {
+        retryTimer = window.setTimeout(() => void connect(), 4000);
+        return;
+      }
+      controller = new AbortController();
+      try {
+        const token = await getAuthToken();
+        const res = await fetch(`${API_BASE_URL}/api/donation-requests/${requestId}/messages/stream`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!res.ok || !res.body) throw new Error("stream-unavailable");
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        buffer = "";
+        while (!cancelled) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let sep = buffer.indexOf("\n\n");
+          while (sep !== -1) {
+            const frame = buffer.slice(0, sep);
+            buffer = buffer.slice(sep + 2);
+            sep = buffer.indexOf("\n\n");
+            const data = frame
+              .split("\n")
+              .filter((line) => line.startsWith("data:"))
+              .map((line) => line.slice(5).trim())
+              .join("\n");
+            if (data && data !== "{}") {
+              try {
+                mergeIncoming([JSON.parse(data) as RequestMessage]);
+              } catch {
+                // Ignore malformed frames; polling will reconcile.
+              }
+            }
+          }
+        }
+      } catch {
+        // Aborted or network error: retry shortly.
+      }
+      if (!cancelled) retryTimer = window.setTimeout(() => void connect(), 2500);
+    };
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load({ silent: true });
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    void connect();
+    return () => {
+      cancelled = true;
+      controller?.abort();
+      if (retryTimer) window.clearTimeout(retryTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [requestId, load, mergeIncoming]);
 
   // Keep the newest message in view when new messages arrive (if the reader is at the bottom).
   useEffect(() => {
@@ -139,9 +222,7 @@ export function RequestChat({
       );
       setDraft("");
       nearBottomRef.current = true;
-      setMessages((prev) =>
-        prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
-      );
+      mergeIncoming([res.message]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Message could not be sent");
     } finally {

@@ -6,6 +6,7 @@ import { PreferencesProvider } from "@/features/preferences/PreferencesProvider"
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { LazyChatbot } from "@/components/chatbot/LazyChatbot";
 import { CommandPalette } from "@/components/command/CommandPalette";
+import { PwaRegister } from "@/components/pwa/PwaRegister";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -101,6 +102,7 @@ export default function RootLayout({
               {children}
               <LazyChatbot />
               <CommandPalette />
+              <PwaRegister />
               <Toaster position="top-right" richColors closeButton />
             </MotionProvider>
           </AuthProvider>

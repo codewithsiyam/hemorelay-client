@@ -66,6 +66,9 @@ The React wrapper is `src/components/brand/Logo.tsx` (`variant="full" | "horizon
 - **Private coordination chat** - once a donor claims a request, the requester and the assigned donor get a private chat on the request page (polling refresh, Enter to send, notifications with deep links, read-only staff moderation view).
 - **Donation centre locator** - `/donation-guide` includes a district-aware locator that opens live Google Maps searches for blood banks, transfusion centres, hospitals, and Red Crescent units without storing unverified phone numbers.
 - **Password reset** - "Forgot password?" on `/login` opens `/forgot-password`, which emails a 1-hour reset link (Resend on the server); `/reset-password` validates the token and sets a new password with confirmation and strength rules.
+- **Instant coordination chat** - `RequestChat` streams new messages over Server-Sent Events (fetch stream with the Authorization header, auto-reconnect) with a slower visibility-aware poll as a fallback; messages arrive in about a second without reloads and are de-duplicated by id.
+- **Map preview + offline support** - the donation centre locator embeds a live, keyless Google Maps preview for the selected district alongside the search links. A production-only service worker (`public/sw.js`) adds an `/offline` fallback page and caches static assets only (never API responses, dashboards, or HTML pages).
+- **CI** - `.github/workflows/ci.yml` runs `tsc --noEmit`, ESLint, and the production build on every push/PR to `main`.
 
 ## Environment Variables
 

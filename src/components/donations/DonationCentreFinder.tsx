@@ -82,12 +82,16 @@ export function DonationCentreFinder() {
 
   const links = useMemo(
     () =>
-      CENTRES.filter((centre) => selected[centre.key]).map((centre) => ({
-        ...centre,
-        href: mapsSearchUrl(`${centre.query} near ${district}, Bangladesh`),
-      })),
+      CENTRES.filter((centre) => selected[centre.key]).map((centre) => {
+        const query = `${centre.query} near ${district}, Bangladesh`;
+        return { ...centre, query, href: mapsSearchUrl(query) };
+      }),
     [district, selected]
   );
+
+  const mapEmbedSrc = links[0]
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(links[0].query)}&z=12&output=embed`
+    : "";
 
   const toggle = (key: CentreKey) =>
     setSelected((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -259,6 +263,28 @@ export function DonationCentreFinder() {
                 );
               })}
             </ul>
+          )}
+
+          {links.length > 0 && mapEmbedSrc && (
+            <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3.5 py-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                  Map preview · {links[0].shortLabel} around {district}
+                </p>
+                <span className="hidden text-[10px] font-semibold text-slate-400 sm:inline">
+                  Live Google Maps embed
+                </span>
+              </div>
+              <iframe
+                key={mapEmbedSrc}
+                title={`Map preview of ${links[0].shortLabel} around ${district}`}
+                src={mapEmbedSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+                className="h-60 w-full border-0 sm:h-64"
+              />
+            </div>
           )}
         </div>
       </div>

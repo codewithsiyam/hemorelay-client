@@ -441,19 +441,23 @@ export default function HomePage() {
           {STEPS.map((item, index) => (
             <Reveal key={item.title} as="li" delay={index * 0.1} className="h-full">
               <TiltCard className="group relative flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
-                <span
-                  className="absolute right-6 top-6 text-5xl font-black tabular-nums text-slate-100"
-                  aria-hidden="true"
-                >
-                  0{index + 1}
-                </span>
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-600 to-rose-800 text-white shadow-sm">
-                  <item.icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-700">
-                  {item.step}
-                </p>
-                <h3 className="mt-1 text-lg font-bold text-slate-900">{item.title}</h3>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="text-4xl font-black leading-none tracking-tight text-slate-300 tabular-nums"
+                      aria-hidden="true"
+                    >
+                      0{index + 1}
+                    </span>
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-600 to-rose-800 text-white shadow-sm">
+                      <item.icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <span className="rounded-full border border-rose-100 bg-rose-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-rose-700">
+                    {item.step}
+                  </span>
+                </div>
+                <h3 className="mt-5 text-lg font-bold text-slate-900">{item.title}</h3>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">{item.desc}</p>
               </TiltCard>
             </Reveal>

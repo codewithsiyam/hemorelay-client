@@ -587,7 +587,7 @@ export default function AllUsersPage() {
         description={
           pendingAction?.type === "status"
             ? pendingAction.status === "blocked"
-              ? `${pendingAction.target.name} will no longer be able to sign in to private pages or perform actions until unblocked.`
+              ? `${pendingAction.target.name} will be blocked from creating donation requests, claiming donations, registering for drives, and updating account data until unblocked.`
               : `${pendingAction.target.name} will regain access to private pages and actions.`
             : pendingAction?.type === "delete"
               ? `${pendingAction.target.name}'s account, sign-in sessions, notifications and blood-drive registrations will be permanently removed. This cannot be undone and is recorded in the audit log.`

@@ -70,6 +70,11 @@ The React wrapper is `src/components/brand/Logo.tsx` (`variant="full" | "horizon
 - **Map preview + offline support** - the donation centre locator embeds a live, keyless Google Maps preview for the selected district alongside the search links. A production-only service worker (`public/sw.js`) adds an `/offline` fallback page and caches static assets only (never API responses, dashboards, or HTML pages).
 - **CI** - `.github/workflows/ci.yml` runs `tsc --noEmit`, ESLint, and the production build on every push/PR to `main`.
 
+## Key npm packages
+
+- Runtime: `next`, `react`, `react-dom`, `better-auth`, `zod`, `qrcode`, `leaflet`, `recharts`, `framer-motion`, `lucide-react`, `sonner`, `clsx`, `tailwind-merge`.
+- Development: `typescript`, `tailwindcss`, `@tailwindcss/postcss`, `@tailwindcss/turbopack`, `eslint`, `eslint-config-next`, `@types/node`, `@types/react`, `@types/react-dom`, `@types/leaflet`, `@types/qrcode`.
+
 ## Environment Variables
 
 Copy `.env.example` to `.env.local` (or `.env`) and set only public `NEXT_PUBLIC_*` values. **Never place secrets in `NEXT_PUBLIC_*` variables or commit `.env` files.**
@@ -87,7 +92,10 @@ For the deployed frontend, `NEXT_PUBLIC_API_BASE_URL` points to the deployed API
 npm install
 npm run dev
 npm run lint
+npx tsc --noEmit
 npm run build
 ```
+
+There is no separate client unit-test runner; automated checks are TypeScript strict checking, ESLint, and the production Next.js build (also run in GitHub Actions CI). Browser and end-to-end verification is performed with Playwright against the running client and API.
 
 `/api/auth/*` is proxied by a Next.js route handler (`src/app/api/auth/[...all]/route.ts`) to the API server so Better Auth cookies stay on the frontend origin across deployments.

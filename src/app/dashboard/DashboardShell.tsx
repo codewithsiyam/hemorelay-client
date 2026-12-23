@@ -209,7 +209,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
           {user.status === "blocked" && (
             <p className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-medium text-rose-200">
-              Your account is blocked. Only public pages are available.
+              Your account is blocked. You can still browse public pages, but account actions are disabled until an administrator unblocks you.
             </p>
           )}
         </div>

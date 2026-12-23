@@ -1,7 +1,7 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bookmark,
   BookmarkPlus,
@@ -134,10 +134,26 @@ function describeFilters(filters: SearchFilters): string {
 function SearchDonorsContent() {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const queryString = searchParams.toString();
   const lastQueryRef = useRef<string | null>(null);
   const requestIdRef = useRef(0);
+
+  // URL query is the source of truth. Read it from window.location on hard loads
+  // because useSearchParams can remain empty on a direct refresh of a shared URL.
+  const [queryString, setQueryString] = useState("");
+  useEffect(() => {
+    const syncFromLocation = () => setQueryString(window.location.search.replace(/^\?/, ""));
+    const timer = window.setTimeout(syncFromLocation, 0);
+    window.addEventListener("popstate", syncFromLocation);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", syncFromLocation);
+    };
+  }, []);
+
+  const navigateWithQuery = (nextQuery: string) => {
+    setQueryString(nextQuery);
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+  };
 
   const [filters, setFilters] = useState<SearchFilters>(INITIAL_FILTERS);
   const [searched, setSearched] = useState(false);
@@ -229,7 +245,7 @@ function SearchDonorsContent() {
       setPage(1);
       void runSearch(snapshot, 1);
     } else {
-      router.replace(`${pathname}?${nextQuery}`, { scroll: false });
+      navigateWithQuery(nextQuery);
     }
   };
 
@@ -312,7 +328,7 @@ function SearchDonorsContent() {
       setPage(1);
       await runSearch(active, 1);
     } else {
-      router.replace(`${pathname}?${nextQuery}`, { scroll: false });
+      navigateWithQuery(nextQuery);
     }
   };
 
@@ -323,7 +339,7 @@ function SearchDonorsContent() {
     if (nextQuery === queryString) {
       void runSearch(submittedFilters, nextPage);
     } else {
-      router.replace(`${pathname}?${nextQuery}`, { scroll: false });
+      navigateWithQuery(nextQuery);
     }
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -334,7 +350,7 @@ function SearchDonorsContent() {
     setFilters(INITIAL_FILTERS);
     setError("");
     if (queryString) {
-      router.replace(pathname, { scroll: false });
+      navigateWithQuery("");
       return;
     }
     requestIdRef.current += 1;
@@ -764,32 +780,7 @@ function SearchDonorsContent() {
   );
 }
 
-/** Route entry with a Suspense boundary for the useSearchParams URL sync. */
+/** Route entry for donor search. */
 export default function SearchDonorsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14" aria-hidden="true">
-          <div className="max-w-2xl space-y-3">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-9 w-72 max-w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6" />
-          </div>
-          <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[1, 2, 3, 4].map((n) => (
-                <div key={n} className="space-y-2">
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="h-10 w-full rounded-xl" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      }
-    >
-      <SearchDonorsContent />
-    </Suspense>
-  );
+  return <SearchDonorsContent />;
 }

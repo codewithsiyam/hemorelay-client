@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import {
   CheckCheck,
+  FileDown,
   Inbox,
   Mail,
   Phone,
@@ -15,6 +16,7 @@ import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { apiFetch } from "@/lib/api/client";
+import { datedCsvFilename, downloadCsv, type CsvColumn } from "@/lib/export";
 import { cn } from "@/lib/utils";
 import type { PaginationMeta } from "@/types";
 import { toast } from "sonner";
@@ -92,6 +94,23 @@ export default function ContactMessagesPage() {
 
   const refresh = () => setReloadKey((key) => key + 1);
 
+  const handleExportCsv = () => {
+    if (items.length === 0) {
+      toast.info("There are no contact messages on this page to export.");
+      return;
+    }
+    const columns: CsvColumn<ContactMessage>[] = [
+      { header: "Name", value: (m) => m.name },
+      { header: "Email", value: (m) => m.email },
+      { header: "Phone", value: (m) => m.phone ?? "" },
+      { header: "Message", value: (m) => m.message },
+      { header: "Status", value: (m) => m.status },
+      { header: "Received", value: (m) => m.createdAt },
+    ];
+    downloadCsv(datedCsvFilename("hemorelay-contact-messages"), columns, items);
+    toast.success(`Exported ${items.length} message${items.length === 1 ? "" : "s"} to CSV`);
+  };
+
   const updateStatus = async (message: ContactMessage, nextStatus: "new" | "reviewed") => {
     if (message.status === nextStatus) return;
     setUpdatingId(message.id);
@@ -166,6 +185,16 @@ export default function ContactMessagesPage() {
               aria-hidden="true"
             />
             Refresh
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={loading || items.length === 0}
+            title="Exports the contact messages shown on this page"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+            Export CSV
           </button>
         </div>
       </div>

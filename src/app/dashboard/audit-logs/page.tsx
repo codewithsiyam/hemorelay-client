@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { History, Search } from "lucide-react";
+import { FileDown, History, Search } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { EmptyState, ErrorState } from "@/components/ui/AsyncState";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { apiFetch } from "@/lib/api/client";
+import { datedCsvFilename, downloadCsv, type CsvColumn } from "@/lib/export";
 import type { AuditLogItem, PaginationMeta } from "@/types";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 const ACTION_FILTERS = [
   { value: "", label: "All audit events" },
@@ -72,6 +75,24 @@ export default function AuditLogsPage() {
 
   const refresh = () => setReloadKey((key) => key + 1);
 
+  const handleExportCsv = () => {
+    if (items.length === 0) {
+      toast.info("There are no audit logs on this page to export.");
+      return;
+    }
+    const columns: CsvColumn<AuditLogItem>[] = [
+      { header: "Actor Id", value: (l) => l.actorId },
+      { header: "Actor Role", value: (l) => l.actorRole },
+      { header: "Action", value: (l) => l.action },
+      { header: "Target Type", value: (l) => l.targetType },
+      { header: "Target Id", value: (l) => l.targetId },
+      { header: "Details", value: (l) => JSON.stringify(l.changes) },
+      { header: "Timestamp", value: (l) => l.createdAt },
+    ];
+    downloadCsv(datedCsvFilename("hemorelay-audit-logs"), columns, items);
+    toast.success(`Exported ${items.length} audit log${items.length === 1 ? "" : "s"} to CSV`);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -114,6 +135,16 @@ export default function AuditLogsPage() {
             ? "Loading audit logs…"
             : `${pagination?.total ?? items.length} event${(pagination?.total ?? items.length) === 1 ? "" : "s"}`}
         </p>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={loading || items.length === 0}
+          title="Exports the audit logs shown on this page"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+          Export CSV
+        </button>
       </div>
 
       {error ? (

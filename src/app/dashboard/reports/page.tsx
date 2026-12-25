@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  FileDown,
   Flag,
   Loader2,
   RefreshCw,
@@ -14,8 +15,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { apiFetch } from "@/lib/api/client";
+import { datedCsvFilename, downloadCsv, type CsvColumn } from "@/lib/export";
 import { cn } from "@/lib/utils";
-import type { ReportItem } from "@/types";
+import type { PaginationMeta, ReportItem } from "@/types";
 import { toast } from "sonner";
 
 type Filter = "open" | "resolved" | "dismissed" | "all";
@@ -73,6 +75,27 @@ export default function ReportsAdminPage() {
   }, [isAdmin, filter, reloadKey]);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  const handleExportCsv = () => {
+    if (items.length === 0) {
+      toast.info("There are no reports on this page to export.");
+      return;
+    }
+    const columns: CsvColumn<ReportItem>[] = [
+      { header: "Reporter Name", value: (r) => r.reporterName },
+      { header: "Reporter Id", value: (r) => r.reporterId },
+      { header: "Target Type", value: (r) => r.targetType },
+      { header: "Target Id", value: (r) => r.targetId },
+      { header: "Reason", value: (r) => r.reason },
+      { header: "Details", value: (r) => r.details },
+      { header: "Status", value: (r) => r.status },
+      { header: "Resolution Note", value: (r) => r.resolutionNote ?? "" },
+      { header: "Resolved By", value: (r) => r.resolvedBy ?? "" },
+      { header: "Created At", value: (r) => r.createdAt },
+    ];
+    downloadCsv(datedCsvFilename("hemorelay-reports"), columns, items);
+    toast.success(`Exported ${items.length} report${items.length === 1 ? "" : "s"} to CSV`);
+  };
 
   const openResolve = (report: ReportItem, nextAction: "resolved" | "dismissed") => {
     setTarget(report);
@@ -168,6 +191,16 @@ export default function ReportsAdminPage() {
         >
           <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} aria-hidden="true" />
           Refresh
+        </button>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={loading || items.length === 0}
+          title="Exports the reports shown on this page"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+          Export CSV
         </button>
       </div>
 
